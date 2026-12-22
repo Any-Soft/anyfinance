@@ -12,6 +12,7 @@ enum AFSymbol {
     static let sync = "arrow.clockwise"
     static let search = "magnifyingglass"
     static let settings = "gearshape"
+    static let sidebar = "sidebar.leading"
     static let add = "plus"
     static let export = "square.and.arrow.down"
     static let filter = "line.3.horizontal.decrease.circle"

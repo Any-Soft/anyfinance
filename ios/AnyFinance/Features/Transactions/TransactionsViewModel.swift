@@ -282,6 +282,7 @@ final class TransactionsViewModel {
         SplitwiseSheetModel(
             transactionID: transaction.id, merchant: transaction.merchant, amount: transaction.amount,
             currencyCode: transaction.currencyCode, date: transaction.postedDate, controller: controller,
+            recentLinks: Array(store.splitwiseLinks.values),
             onCreated: { [store] link in store.setSplitwiseLink(link) },
             now: now, locale: locale, calendar: calendar
         )

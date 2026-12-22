@@ -117,10 +117,11 @@ struct SplitwiseSheet: View {
                 .afListContentRow()
 
             if model.audience == .group {
-                if model.visibleGroups.isEmpty {
+                let sections = model.groupSections
+                if sections.isEmpty {
                     emptyNote(model.groups.isEmpty ? "You aren't in any Splitwise groups." : "No group matches.")
                 }
-                ForEach(model.visibleGroups) { group in
+                recentFirst(sections, restTitle: "Other groups") { group in
                     choiceRow(
                         title: group.name,
                         subtitle: "\(group.members.count) people",
@@ -128,10 +129,11 @@ struct SplitwiseSheet: View {
                     ) { model.selectGroup(group.id) }
                 }
             } else {
-                if model.visibleFriends.isEmpty {
+                let sections = model.friendSections
+                if sections.isEmpty {
                     emptyNote(model.friends.isEmpty ? "You have no Splitwise friends yet." : "No friend matches.")
                 }
-                ForEach(model.visibleFriends) { friend in
+                recentFirst(sections, restTitle: "Other friends") { friend in
                     choiceRow(
                         title: friend.displayName, subtitle: nil,
                         isSelected: model.selectedFriendIDs.contains(friend.id)
@@ -240,6 +242,26 @@ struct SplitwiseSheet: View {
             .monospacedDigit()
             .foregroundStyle(row.owedText == nil ? AFColor.inkTertiary : AFColor.inkPrimary)
             .accessibilityLabel(row.owedText.map { "\(row.name) owes \($0)" } ?? "\(row.name), amount not set")
+    }
+
+    /// Recent choices under their own heading, then the rest. With nothing recent the list has no headings.
+    @ViewBuilder private func recentFirst<Item: Identifiable, Row: View>(
+        _ sections: SplitwiseRecents.Sections<Item>, restTitle: String, @ViewBuilder row: @escaping (Item) -> Row
+    ) -> some View {
+        if !sections.recent.isEmpty {
+            subheader("Recent")
+            ForEach(sections.recent, content: row)
+            if !sections.others.isEmpty { subheader(restTitle) }
+        }
+        ForEach(sections.others, content: row)
+    }
+
+    private func subheader(_ title: String) -> some View {
+        CapsHeader(title)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, AFSpace.s8)
+            .listRowBackground(AFColor.bgElevated)
+            .listRowSeparator(.hidden)
     }
 
     private func emptyNote(_ text: String) -> some View {

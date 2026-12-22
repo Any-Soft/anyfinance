@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// One stable two-column shell for every destination. Details push in the content column.
+/// The sidebar can be hidden (`AppState.isSidebarHidden`); content then takes the full width.
 struct RegularShell: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -16,13 +17,17 @@ struct RegularShell: View {
             // Let its scrolling brand use that space, with controls below the bar.
             let headerSpace = geometry.safeAreaInsets.top > AFSpace.rowMinHeight ? geometry.safeAreaInsets.top : 0
             HStack(spacing: 0) {
-                RegularSidebar(selectionProgress: pageProgress ?? CGFloat(appState.destination.pageIndex),
-                               headerSpace: headerSpace)
-                    .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
-                    .frame(maxHeight: .infinity)
-                    .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
-                Divider()
-                    .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                if !appState.isSidebarHidden {
+                    RegularSidebar(selectionProgress: pageProgress ?? CGFloat(appState.destination.pageIndex),
+                                   headerSpace: headerSpace)
+                        .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
+                        .frame(maxHeight: .infinity)
+                        .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                        .transition(.move(edge: .leading))
+                    Divider()
+                        .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                        .transition(.move(edge: .leading))
+                }
                 NavigationStack(path: $appState.navigationPath) {
                     root
                         .afPinnedPageTitle(appState.destination.title)
@@ -30,6 +35,7 @@ struct RegularShell: View {
                         .toolbarMinimizationBehavior(.never, for: .navigationBar)
                         .scrollEdgeEffectStyle(.soft, for: .top)
                         .toolbar {
+                            SidebarToggleToolbar(hasKeyboardShortcut: true)
                             RegularSearchToolbar()
                             if actionPage == .dashboard || actionPage == .transactions {
                                 ToolbarItemGroup(placement: .topBarTrailing) {
@@ -47,7 +53,10 @@ struct RegularShell: View {
                             DetailDestinationView(route: route)
                                 .toolbarMinimizationBehavior(.never, for: .navigationBar)
                                 .scrollEdgeEffectStyle(.soft, for: .top)
-                                .toolbar { RegularSearchToolbar() }
+                                .toolbar {
+                                    SidebarToggleToolbar()
+                                    RegularSearchToolbar()
+                                }
                         }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

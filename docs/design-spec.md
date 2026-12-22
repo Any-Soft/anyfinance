@@ -45,7 +45,7 @@ AnyFinance has its own visual and structural rules. Every screen in this spec fo
 
 - **Monochrome UI.** Bone-white surfaces, neutral ink and system dark-mode equivalents (§9). Status, direction and emphasis use arrows, weight and words, not hue.
 - **Color belongs to tags.** The eight-hue tag palette (pill and matching dot) carries almost all the color in the app. The few other accents are documented in §9: the Dashboard spending difference, tag comparison bars and the AI switch's native On state.
-- **One adaptive layout.** The same screens serve iPhone, iPad and the foldable iPhone Duo. Compact width pages through the main destinations; regular width adds a persistent sidebar beside the same content. Size classes drive the switch, never device names or hinge poses (§5).
+- **One adaptive layout.** The same screens serve iPhone, iPad and the foldable iPhone Duo. Compact width pages through the main destinations; regular width adds a sidebar beside the same content, which a native leading toolbar button (Hide Sidebar / Show Sidebar) can tuck away; the choice is saved and survives folding. Size classes drive the switch, never device names or hinge poses (§5).
 - **Flat and dense.** Two columns at most, a flat dashboard, compact transaction rows and no review workflow.
 - **Narrow scope.** Accounts, transactions, tags, rules and recurring. No budgets, cash flow, investments, liabilities or goals.
 
