@@ -1,0 +1,8 @@
+{"groups":[
+  {"id":0,"name":"Non-group expenses","members":[{"id":111,"first_name":"Test","last_name":"Person"},{"id":222,"first_name":"Alex","last_name":"Rivera"}]},
+  {"id":501,"name":"Apartment","members":[
+    {"id":111,"first_name":"Test","last_name":"Person","email":"test.person@example.invalid"},
+    {"id":222,"first_name":"Alex","last_name":"Rivera"},
+    {"id":333,"first_name":"Sam","last_name":"Lee"}]},
+  {"id":502,"name":"Trip","members":[{"id":111,"first_name":"Test","last_name":"Person"},{"id":444,"first_name":"Jordan","last_name":null,"email":"jordan@example.invalid"}]}
+]}

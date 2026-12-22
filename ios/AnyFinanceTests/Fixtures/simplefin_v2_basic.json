@@ -1,0 +1,51 @@
+{
+  "errlist": [
+    {
+      "code": "gen.auth",
+      "msg": "Sign-in required for Example Credit Union\u0007",
+      "conn_id": "CONN-1"
+    },
+    {
+      "code": "act.stale",
+      "msg": "Data for this account is stale",
+      "conn_id": "CONN-1",
+      "account_id": "ACT-2001"
+    }
+  ],
+  "connections": [
+    {
+      "conn_id": "CONN-1",
+      "name": "Example Credit",
+      "org_id": "examplecredit.example",
+      "org_name": "Example Credit Union",
+      "org_url": "https://www.examplecredit.example",
+      "sfin_url": "https://sfin.examplecredit.example"
+    }
+  ],
+  "accounts": [
+    {
+      "conn_id": "CONN-1",
+      "id": "ACT-2001",
+      "name": "Savings",
+      "currency": "USD",
+      "balance": "5000.10",
+      "available-balance": "5000.10",
+      "balance-date": 1767225600,
+      "transactions": [
+        {
+          "id": "T-1",
+          "posted": 1767139200,
+          "amount": "12.84",
+          "description": "INTEREST PAYMENT"
+        },
+        {
+          "id": "T-2",
+          "posted": 0,
+          "amount": "-0.10",
+          "description": "PENDING FEE",
+          "pending": true
+        }
+      ]
+    }
+  ]
+}

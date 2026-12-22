@@ -1,0 +1,5 @@
+{"expenses":[{"id":987654,"group_id":0,"description":"Din Tai Fung","cost":"68.30","currency_code":"USD",
+  "users":[
+    {"user_id":111,"paid_share":"68.30","owed_share":"34.15","user":{"id":111,"first_name":"Test"}},
+    {"user_id":222,"paid_share":"0.0","owed_share":"34.15","user":{"id":222,"first_name":"Alex"}}]}],
+ "errors":{}}

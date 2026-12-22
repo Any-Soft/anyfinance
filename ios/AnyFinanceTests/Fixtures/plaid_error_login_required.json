@@ -1,0 +1,6 @@
+{
+  "error_type": "ITEM_ERROR",
+  "error_code": "ITEM_LOGIN_REQUIRED",
+  "error_message": "fake",
+  "request_id": "r"
+}

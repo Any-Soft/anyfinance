@@ -1,0 +1,5 @@
+{"categories":[
+  {"id":1,"name":"Utilities","subcategories":[{"id":2,"name":"Cleaning"},{"id":9,"name":"Other"}]},
+  {"id":15,"name":"Food and drink","subcategories":[{"id":13,"name":"Dining out"},{"id":12,"name":"Groceries"},{"id":16,"name":"Other"}]},
+  {"id":18,"name":"General","subcategories":[{"id":19,"name":"Other"},{"id":20,"name":"Misc"}]}
+]}

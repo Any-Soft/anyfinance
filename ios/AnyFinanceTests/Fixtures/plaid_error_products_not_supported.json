@@ -1,0 +1,6 @@
+{
+  "error_type": "ITEM_ERROR",
+  "error_code": "PRODUCTS_NOT_SUPPORTED",
+  "error_message": "fake",
+  "request_id": "r"
+}

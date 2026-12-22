@@ -1,0 +1,134 @@
+name: AnyFinance
+
+# XcodeGen is the source of truth. The generated AnyFinance.xcodeproj is gitignored.
+# Build SDK must be Xcode 27.2 / iOS 27.2 so the app fills the iPhone Duo inner display
+# and system bars can go vertical (docs/iphone-duo-notes.md §2).
+
+options:
+  bundleIdPrefix: ai.anysoft
+  deploymentTarget:
+    iOS: "27.2"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "27.2"
+    SDKROOT: iphoneos
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_EMIT_LOC_STRINGS: YES
+
+# Plaid Link (LinkKit 7). The small SPM mirror, NOT the ~1 GB plaid-link-ios repo (docs/plaid-notes.md §3).
+# Only the app target links it; unit tests use a fake presenter and never import LinkKit.
+# Pinned to an exact version so every build resolves the same binary (Package.resolved is not checked in).
+# LinkKit is fetched at build time and is not redistributed in this repo (THIRD_PARTY_NOTICES.md).
+packages:
+  LinkKit:
+    url: https://github.com/plaid/plaid-link-ios-spm
+    exactVersion: 7.5.0
+
+targets:
+  AnyFinance:
+    type: application
+    platform: iOS
+    deploymentTarget: "27.2"
+    sources:
+      - path: AnyFinance
+        # Info.plist is wired through INFOPLIST_FILE below, not copied as a bundle resource.
+        excludes:
+          - Info.plist
+          - AnyFinance.entitlements
+    dependencies:
+      - package: LinkKit
+        product: LinkKit
+    settings:
+      base:
+        PRODUCT_NAME: AnyFinance
+        PRODUCT_BUNDLE_IDENTIFIER: ai.anysoft.anyfinance
+        # iPhone + iPad. Layout is size-class based, never idiom based.
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Info.plist = generated keys (INFOPLIST_KEY_* below, merged by Xcode) + AnyFinance/Info.plist,
+        # which only holds the array-valued keys INFOPLIST_KEY_* can't express:
+        # BGTaskSchedulerPermittedIdentifiers (ai.anysoft.anyfinance.refresh) and UIBackgroundModes = fetch.
+        # Scene-based lifecycle comes from the SwiftUI App protocol.
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: AnyFinance/Info.plist
+        # The checked-in entitlements file is empty so automatic signing works for any developer team.
+        # FinanceKit (Apple Wallet) and Associated Domains (Plaid OAuth Universal Links) are opt-in:
+        # add the keys locally as described in the README ("Signing for your own device").
+        CODE_SIGN_ENTITLEMENTS: AnyFinance/AnyFinance.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: AnyFinance
+        # Only standard HTTPS/TLS and system Keychain APIs; no proprietary or non-exempt encryption.
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        # Portrait-only on the outer display. Duo's inner display ignores this restriction and resizes normally.
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+
+  AnyFinanceTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "27.2"
+    sources:
+      - path: AnyFinanceTests
+    dependencies:
+      - target: AnyFinance
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.anysoft.anyfinance.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+  AnyFinanceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "27.2"
+    sources:
+      - path: AnyFinanceUITests
+    dependencies:
+      - target: AnyFinance
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.anysoft.anyfinance.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AnyFinance
+
+schemes:
+  AnyFinance:
+    build:
+      targets:
+        AnyFinance: all
+        AnyFinanceTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - name: AnyFinanceTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+
+  AnyFinanceDuoUITests:
+    build:
+      targets:
+        AnyFinance: all
+        AnyFinanceUITests: [test]
+    test:
+      config: Debug
+      targets:
+        - name: AnyFinanceUITests

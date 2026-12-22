@@ -1,0 +1,44 @@
+# Xcode / XcodeGen
+ios/*.xcodeproj
+ios/*.xcworkspace
+ios/DerivedData/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift
+.build/
+.swiftpm/
+Packages/
+Package.resolved
+# keep Package.resolved for apps if we use SPM at repo root; ios/ will decide
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.p12
+*.mobileprovision
+Secrets.plist
+**/Secrets.swift
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~
+
+# Claude / local
+.claude/
+
+# Local, machine-specific entitlements (FinanceKit, Associated Domains). Never tracked.
+*.local.entitlements

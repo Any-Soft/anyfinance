@@ -1,0 +1,5 @@
+{"friends":[
+  {"id":222,"first_name":"Alex","last_name":"Rivera","email":"alex@example.invalid","balance":[]},
+  {"id":333,"first_name":"Sam","last_name":"Lee","email":"sam@example.invalid","balance":[]},
+  {"id":444,"first_name":"Jordan","last_name":null,"email":"jordan@example.invalid","balance":[]}
+]}

@@ -1,0 +1,380 @@
+name: iOS
+
+# Build + unit-test the iOS app. There is no backend and no Deno workflow.
+#
+# Runner: `xcode-27` (GitHub's Xcode-major image, GA 15 Oct 2026, arm64 only; see
+# https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/). `macos-latest` is wrong
+# here: it is still the macOS 26 / Xcode 26 image (iOS 26.5 SDK only), so it cannot build an app whose deployment
+# target is iOS 27.2 and every iOS 26.x simulator on it is an ineligible destination.
+#
+# Xcode / destination policy (docs/iphone-duo-notes.md §2):
+# - Use the newest STABLE Xcode 27.x that is >= 27.2 (betas such as a 27.3 beta are skipped). None found = hard fail.
+# - Xcode 27.2 ships TWO iOS 27.2 simulator runtimes: the generic one (...SimRuntime.iOS-27-2, normal iPhones only)
+#   and a Duo-specific one (...SimRuntime.iOS-27-2-iPhone19-4, iPhone Duo only). Both report version 27.2, so the
+#   iOS version is read from `simctl list runtimes -j` (.version), never parsed from the identifier, and a Duo can
+#   only be created on a runtime whose supportedDeviceTypes lists it.
+# - Destination order (every candidate must also be listed as eligible by xcodebuild -showdestinations):
+#     1. an existing iPhone Duo on iOS 27.2+ (nothing is downloaded);
+#     2. a Duo-compatible 27.2+ runtime is installed but has no device: `simctl create` one (instant);
+#     3. no Duo runtime: `xcodebuild -downloadPlatform iOS` (~8 GB), then `simctl create`; install time is reported;
+#     4. only if 2/3 fail: newest eligible regular iPhone on 27.2+, with a warning that fold poses and vertical
+#        bars were NOT exercised. No eligible 27.2+ iPhone at all = hard fail. Never an ineligible destination.
+#   A real build/test failure always fails the job.
+# - No actions/cache for the runtime: it is ~8 GB against GitHub's 10 GB/repo cache limit, and restoring that is
+#   usually slower than Apple's CDN. It would also never help the happy path, where the image already has it.
+# - Tests are hermetic: fake HTTP, in-memory SwiftData, fake credential store. Nothing contacts SimpleFIN.
+
+# Runs on pushes to main, on pull requests, and on manual dispatch from the Actions tab.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode (newest stable 27.x, at least 27.2)
+        id: xcode
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          best_app=""
+          best_ver="0"
+          for app in /Applications/Xcode*.app; do
+            # Resolve symlinks (e.g. Xcode.app -> Xcode_27.3_beta.app) before judging the name.
+            real="$(realpath "$app")"
+            case "$(basename "$real" | tr '[:upper:]' '[:lower:]')" in
+              *beta*|*_rc*|*-rc*|*candidate*|*seed*) echo "Skipping pre-release: $real"; continue ;;
+            esac
+            ver="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$real/Contents/Info.plist" 2>/dev/null || echo 0)"
+            case "$ver" in 27.*) ;; *) continue ;; esac
+            if [ "$(printf '%s\n%s\n' "27.2" "$ver" | sort -V | head -n 1)" != "27.2" ]; then
+              continue
+            fi
+            if [ "$(printf '%s\n%s\n' "$best_ver" "$ver" | sort -V | tail -n 1)" = "$ver" ] && [ "$ver" != "$best_ver" ]; then
+              best_ver="$ver"
+              best_app="$real"
+            fi
+          done
+          if [ -z "$best_app" ]; then
+            echo "::error title=No stable Xcode 27.2+::This runner has no stable Xcode 27.x >= 27.2 under /Applications, which the iOS 27.2 deployment target needs. Is runs-on still xcode-27?"
+            ls -d /Applications/Xcode*.app || true
+            exit 1
+          fi
+          sudo xcode-select -s "$best_app/Contents/Developer"
+          echo "Selected Xcode: $best_app (version ${best_ver})"
+          xcodebuild -version
+          xcode-select -p
+          xcodebuild -showsdks | grep -i "ios" || true
+          echo "xcode_version=${best_ver}" >> "$GITHUB_OUTPUT"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          xcodegen --version
+          xcodegen
+
+      - name: Resolve Swift packages (LinkKit)
+        # LinkKit 7 comes from the small SPM mirror https://github.com/plaid/plaid-link-ios-spm (its XCFramework is a
+        # release download). Resolve explicitly, with retries, so a flaky fetch fails here with a clear message
+        # instead of in the middle of the build. Same -derivedDataPath as Build/Test, so they reuse the checkout.
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if xcodebuild -resolvePackageDependencies \
+                -project AnyFinance.xcodeproj -scheme AnyFinance \
+                -derivedDataPath "$RUNNER_TEMP/DerivedData"; then
+              exit 0
+            fi
+            echo "::warning::Package resolution attempt ${attempt} failed"
+            sleep $((attempt * 10))
+          done
+          echo "::error title=Swift package resolution failed::Could not fetch LinkKit (plaid-link-ios-spm)."
+          exit 1
+
+      - name: Choose simulator destination (prefer iPhone Duo, iOS 27.2+ only)
+        id: dest
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          T="$RUNNER_TEMP"
+
+          cat > "$T/resolve_dest.py" <<'PY'
+          import json, re, sys
+
+          MIN_IOS = (27, 2)
+          runtimes_p, devices_p, types_p, dest_p = sys.argv[1:5]
+
+          def log(*a):
+              print(*a, file=sys.stderr)
+
+          def ver(s):
+              m = re.match(r"\d+(?:\.\d+)*", s or "")
+              return tuple(int(p) for p in m.group(0).split(".")) if m else None
+
+          def is_duo(name):
+              return "iphone duo" in (name or "").lower()
+
+          runtimes = [r for r in json.load(open(runtimes_p))["runtimes"] if (r.get("name") or "").startswith("iOS")]
+          devices = json.load(open(devices_p))["devices"]
+          types = json.load(open(types_p))["devicetypes"]
+          text = open(dest_p).read()
+          # Only the "Available destinations" block counts; "Ineligible destinations" is dropped.
+          eligible_text = re.split(r"Ineligible destinations", text, maxsplit=1)[0]
+          eligible = {i.upper() for i in re.findall(r"\bid:([0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})", eligible_text)}
+
+          duo_types = {t["identifier"] for t in types if is_duo(t.get("name"))}
+          log("Duo device type(s) from simctl list devicetypes: " + (", ".join(sorted(duo_types)) or "none"))
+
+          by_id = {}
+          duo_runtimes = []
+          for r in runtimes:
+              v = ver(r.get("version") or r.get("name"))
+              r["_v"] = v
+              by_id[r["identifier"]] = r
+              supported = r.get("supportedDeviceTypes") or []
+              r["_duo"] = [t["identifier"] for t in supported if t["identifier"] in duo_types or is_duo(t.get("name"))]
+              ok = bool(r.get("isAvailable", True)) and v is not None and v >= MIN_IOS
+              log("runtime %s name=%r version=%s build=%s available=%s supports_duo=%s%s" % (
+                  r["identifier"], r.get("name"), r.get("version"), r.get("buildversion"),
+                  r.get("isAvailable", True), bool(r["_duo"]), "" if ok else " (ignored: unavailable or < 27.2)"))
+              if ok and r["_duo"]:
+                  duo_runtimes.append(r)
+          duo_runtimes.sort(key=lambda r: r["_v"], reverse=True)
+
+          candidates = []  # (version, name, udid, is_duo)
+          for rid, devs in devices.items():
+              r = by_id.get(rid)
+              if r is None or r["_v"] is None or r["_v"] < MIN_IOS:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable", True) and d["udid"].upper() in eligible:
+                      duo = d.get("deviceTypeIdentifier") in duo_types or is_duo(d["name"])
+                      candidates.append((r["_v"], d["name"], d["udid"], duo))
+
+          def rank(c):
+              if re.fullmatch(r"iPhone \d+ Pro", c[1]):
+                  return (0, c[1])
+              if re.fullmatch(r"iPhone \d+", c[1]):
+                  return (1, c[1])
+              return (2, c[1])
+
+          duo = sorted((c for c in candidates if c[3]), key=lambda c: c[0], reverse=True)
+          phones = [c for c in candidates if c[1].startswith("iPhone") and not c[3]]
+          if duo:
+              kind, (v, name, udid, _) = "duo", duo[0]
+          elif phones:
+              newest = max(c[0] for c in phones)
+              kind, (v, name, udid, _) = "fallback", sorted((c for c in phones if c[0] == newest), key=rank)[0]
+          else:
+              kind = None
+          if duo_runtimes:
+              print("duo_runtime=" + duo_runtimes[0]["identifier"])
+              print("duo_type=" + duo_runtimes[0]["_duo"][0])
+          if kind is None:
+              print("kind=none")
+          else:
+              print("kind=" + kind)
+              print("destination=platform=iOS Simulator,id=" + udid)
+              print("name=" + name)
+              print("runtime=" + ".".join(str(p) for p in v))
+              print("udid=" + udid)
+          PY
+
+          refresh() {
+            xcrun simctl list runtimes -j > "$T/runtimes.json"
+            xcrun simctl list devicetypes -j > "$T/types.json"
+            xcrun simctl list devices available -j > "$T/devices.json"
+            xcodebuild -project AnyFinance.xcodeproj -scheme AnyFinance -showdestinations > "$T/destinations.txt" 2>&1 || true
+            if ! python3 -I "$T/resolve_dest.py" "$T/runtimes.json" "$T/devices.json" "$T/types.json" "$T/destinations.txt" > "$T/dest.txt"; then
+              echo "::error title=Destination selection failed::The destination selection script crashed."
+              exit 1
+            fi
+          }
+          get() { grep "^$1=" "$T/dest.txt" | head -n 1 | cut -d= -f2- || true; }
+
+          echo "--- simulator runtimes and devices ---"
+          refresh
+          echo "--- destinations xcodebuild offers for the scheme ---"
+          cat "$T/destinations.txt"
+
+          source="existing"
+          install_minutes="0"
+          # Step 2/3: no eligible Duo yet.
+          if [ "$(get kind)" != "duo" ]; then
+            if [ -z "$(get duo_runtime)" ]; then
+              # Step 3: install the Duo-specific runtime. Failures here are tolerated; step 4 falls back.
+              echo "No iOS 27.2+ runtime supporting iPhone Duo is installed; installing one (~8 GB)."
+              start="$(date +%s)"
+              echo "Duo runtime install started: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              for extra in "" "-buildVersion 27.2" "-buildVersion 24B91016s"; do
+                echo "Running: xcodebuild -downloadPlatform iOS ${extra}"
+                # shellcheck disable=SC2086
+                xcodebuild -downloadPlatform iOS ${extra} || echo "::warning::xcodebuild -downloadPlatform iOS ${extra} failed"
+                for _ in 1 2 3 4 5 6; do
+                  refresh
+                  [ -n "$(get duo_runtime)" ] && break
+                  sleep 10
+                done
+                [ -n "$(get duo_runtime)" ] && break
+                echo "Duo runtime still missing after that attempt (a no-op download of the generic runtime does not count)."
+              done
+              end="$(date +%s)"
+              install_minutes="$(awk -v s=$((end - start)) 'BEGIN { printf "%.1f", s / 60 }')"
+              echo "Duo runtime install finished: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+              echo "Duo runtime install took ${install_minutes} minutes"
+              source="installed"
+            else
+              source="created"
+            fi
+            if [ -n "$(get duo_runtime)" ] && [ -n "$(get duo_type)" ]; then
+              # Name is unique so this does not collide with an existing iOS 27.1 "iPhone Duo" device.
+              # The picker matches Duo by device type / the "iPhone Duo" substring, not an exact name.
+              echo "Creating iPhone Duo on runtime $(get duo_runtime) with device type $(get duo_type)"
+              if xcrun simctl create "iPhone Duo 27.2" "$(get duo_type)" "$(get duo_runtime)"; then
+                refresh
+                echo "--- destinations after creating the Duo ---"
+                cat "$T/destinations.txt"
+              else
+                echo "::warning title=simctl create failed::Could not create an iPhone Duo; falling back."
+              fi
+            fi
+          fi
+
+          kind="$(get kind)"
+          if [ "$kind" = "none" ]; then
+            echo "::error title=No eligible iOS 27.2+ simulator::xcodebuild lists no eligible iPhone simulator running iOS 27.2 or later for this scheme (see the destinations printed above). Not passing an ineligible destination."
+            exit 1
+          fi
+          if [ "$kind" = "fallback" ]; then
+            echo "::warning title=iPhone Duo simulator not available::Falling back to '$(get name)' (iOS $(get runtime)). Fold poses, the book/laptop postures, vertical system bars, and the compact/regular size-class swap on a real Duo were NOT exercised by this run."
+          fi
+
+          echo "Selected destination: platform=iOS Simulator,id=$(get udid), name=$(get name), runtime=$(get runtime), kind=${kind}"
+          {
+            echo "kind=${kind}"
+            echo "destination=$(get destination)"
+            echo "name=$(get name)"
+            echo "runtime=$(get runtime)"
+            echo "duo_source=${source}"
+            echo "runtime_install_minutes=${install_minutes}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        working-directory: ios
+        env:
+          DESTINATION: ${{ steps.dest.outputs.destination }}
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project AnyFinance.xcodeproj \
+            -scheme AnyFinance \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Unit tests (AnyFinanceTests)
+        working-directory: ios
+        env:
+          DESTINATION: ${{ steps.dest.outputs.destination }}
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project AnyFinance.xcodeproj \
+            -scheme AnyFinance \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/AnyFinance.xcresult" \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Screenshots (demo data only, same simulator)
+        # Demo mode (-DemoMode, Debug builds only): fictional in-memory data, no Keychain, no network.
+        # Never fails the job. See docs/screenshots.md and scripts/ci-screenshots.sh.
+        #
+        # Duo displays are numeric: --display=1 LCD 1398x2034 (outer), --display=3 LCD-1 2007x2853 (inner).
+        # Unfold is attempted with the vendored `hinge` helper (private HID). If the inner frames
+        # are black, we fall back to -ForcedSizeClass regular on the outer display (layout preview).
+        # Do not use `simctl io screenConfig power` — it can crash SpringBoard and does not fold.
+        id: shots
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          DESTINATION: ${{ steps.dest.outputs.destination }}
+          DEST_KIND: ${{ steps.dest.outputs.kind }}
+        run: bash scripts/ci-screenshots.sh
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: ${{ runner.temp }}/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Summary
+        if: always()
+        env:
+          DEST_KIND: ${{ steps.dest.outputs.kind }}
+          DEST_NAME: ${{ steps.dest.outputs.name }}
+          DEST_RUNTIME: ${{ steps.dest.outputs.runtime }}
+          DUO_SOURCE: ${{ steps.dest.outputs.duo_source }}
+          INSTALL_MINUTES: ${{ steps.dest.outputs.runtime_install_minutes }}
+          XCODE_VERSION: ${{ steps.xcode.outputs.xcode_version }}
+        run: |
+          {
+            echo "### iOS build and test"
+            echo ""
+            echo "- Xcode: ${XCODE_VERSION:-unknown}"
+            echo "- Simulator: ${DEST_NAME:-none} (iOS ${DEST_RUNTIME:-?}), kind: ${DEST_KIND:-none}"
+            if [ "${INSTALL_MINUTES:-0}" = "0" ]; then
+              echo "- Duo runtime: already present, 0 minutes (source: ${DUO_SOURCE:-n/a})"
+            else
+              echo "- Duo runtime install took ${INSTALL_MINUTES} minutes"
+            fi
+            if [ "${DEST_KIND:-}" = "fallback" ]; then
+              echo ""
+              echo "> **Warning:** the iPhone Duo simulator could not be used. Fold poses and vertical bars were **not** tested."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload logs and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-and-test
+          path: |
+            ${{ runner.temp }}/build.log
+            ${{ runner.temp }}/test.log
+            ${{ runner.temp }}/AnyFinance.xcresult
+          if-no-files-found: ignore
+          retention-days: 14

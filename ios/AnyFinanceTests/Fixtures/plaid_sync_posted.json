@@ -1,0 +1,46 @@
+{
+  "added": [
+    {
+      "account_id": "acct-1",
+      "transaction_id": "post-1",
+      "pending_transaction_id": "pend-1",
+      "amount": 20.0,
+      "iso_currency_code": "USD",
+      "date": "2026-11-05",
+      "authorized_date": "2026-11-05",
+      "name": "CORNER CAFE",
+      "merchant_name": "Corner Cafe",
+      "pending": false,
+      "personal_finance_category": {
+        "primary": "FOOD_AND_DRINK",
+        "detailed": "FOOD_AND_DRINK_COFFEE",
+        "confidence_level": "HIGH"
+      }
+    }
+  ],
+  "modified": [],
+  "removed": [
+    {
+      "transaction_id": "pend-1",
+      "account_id": "acct-1"
+    }
+  ],
+  "accounts": [
+    {
+      "account_id": "acct-1",
+      "name": "Plaid Checking",
+      "official_name": "Plaid Gold Standard Checking",
+      "mask": "0000",
+      "type": "depository",
+      "subtype": "checking",
+      "balances": {
+        "available": 100.0,
+        "current": 110.0,
+        "limit": null,
+        "iso_currency_code": "USD"
+      }
+    }
+  ],
+  "next_cursor": "cursor-p2",
+  "has_more": false
+}

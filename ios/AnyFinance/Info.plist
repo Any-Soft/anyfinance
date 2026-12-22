@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSFinancialDataUsageDescription</key>
+    <string>AnyFinance uses the Wallet account balances and transactions you choose to share to show your accounts, spending trends, and tags. Your financial data stays on this device.</string>
+	<!-- Array-valued keys can't be expressed as INFOPLIST_KEY_* build settings, so they live here.
+	     Everything else is generated (GENERATE_INFOPLIST_FILE=YES) and merged with this file. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>ai.anysoft.anyfinance.refresh</string>
+	</array>
+	<!-- Lets UIApplication.canOpenURL answer for splitwise:// (undocumented scheme; we only ever open the bare app URL,
+	     never a prefill, and fall back to the App Store page). See docs/splitwise.md, "No-API mode". -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>splitwise</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+</dict>
+</plist>

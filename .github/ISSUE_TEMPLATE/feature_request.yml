@@ -1,0 +1,38 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AnyFinance has a deliberately narrow scope: accounts, transactions, tags, rules and recurring, all on the device. Budgets, cash flow, investments, liabilities and anything that needs a backend are out of scope. See CONTRIBUTING.md for the design constraints.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should the app do? Say how it should behave at compact and regular width if it affects layout.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This works on the device with no backend, analytics or telemetry.
+          required: true
+        - label: I would like to work on this myself.
+          required: false

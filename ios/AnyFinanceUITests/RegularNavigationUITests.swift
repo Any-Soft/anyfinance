@@ -1,0 +1,237 @@
+import XCTest
+
+/// Run on the unfolded Duo. Its two-column layout stays underneath transaction sheets.
+@MainActor
+final class RegularNavigationUITests: XCTestCase {
+    func testComparisonMonthFollowsDashboardIntoTagCharts() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        let sidebar = app.scrollViews["regular-sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
+        let chart = app.descendants(matching: .any)["monthly-spending-chart"]
+        XCTAssertTrue(chart.waitForExistence(timeout: 5))
+        if app.frame.height > app.frame.width {
+            let brand = app.staticTexts["sidebar-brand"]
+            XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
+            XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
+            XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
+            XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
+        }
+        let summary = app.descendants(matching: .any)["spending-summary"]
+        let original = summary.value as? String
+        let scrubStart = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55))
+        scrubStart.press(forDuration: 0.7, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)),
+                         withVelocity: .slow, thenHoldForDuration: 1)
+        XCTAssertEqual(summary.value as? String, original)
+        let calendar = Calendar.current
+        let now = Date()
+        let start = try XCTUnwrap(calendar.dateInterval(of: .month, for: now)?.start)
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -2, to: start))
+        let oldestDemoDate = try XCTUnwrap(calendar.date(byAdding: .day, value: -58, to: now))
+        let previous = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: start))
+        try XCTSkipIf(oldestDemoDate >= previous,
+                      "Demo history only reaches the previous month today.")
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate(calendar.isDate(earlier, equalTo: now, toGranularity: .year) ? "MMMM" : "yMMMM")
+        let name = formatter.string(from: earlier)
+        let menus = app.buttons.matching(identifier: "spending-comparison-month")
+        func menu() throws -> XCUIElement {
+            try XCTUnwrap(menus.allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
+        }
+        try menu().tap()
+        let option = app.buttons[name].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 3), app.debugDescription)
+        option.tap()
+        XCTAssertEqual(try menu().value as? String, name)
+        XCTAssertNotEqual(summary.value as? String, original)
+        app.buttons["sidebar-tags"].tap()
+        XCTAssertEqual(try menu().value as? String, name)
+        app.buttons["tag-row-CAT-mock-dining"].tap()
+        XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
+        XCTAssertEqual(try menu().value as? String, name)
+    }
+
+    func testExpandedPagesCycleInBothDirections() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sidebar-dashboard"].waitForExistence(timeout: 10))
+        for page in ["accounts", "recurring", "tags", "transactions", "dashboard", "accounts"] {
+            swipeCanvas(app, from: 0.12, to: 0.78)
+            XCTAssertTrue(app.buttons["sidebar-\(page)"].isSelected, app.debugDescription)
+        }
+        for page in ["dashboard", "transactions", "tags", "recurring", "accounts", "dashboard"] {
+            swipeCanvas(app, from: 0.78, to: 0.12)
+            XCTAssertTrue(app.buttons["sidebar-\(page)"].isSelected, app.debugDescription)
+        }
+        XCTAssertTrue(app.buttons["Filter"].isHittable)
+    }
+
+    private func swipeCanvas(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
+        let canvas = app.collectionViews.allElementsBoundByIndex.first { $0.isHittable }!
+        canvas.coordinate(withNormalizedOffset: CGVector(dx: from, dy: 0.18)).press(
+            forDuration: 0.05,
+            thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.18)),
+            withVelocity: .slow, thenHoldForDuration: 0
+        )
+    }
+
+    func testTitleStaysInPlaceWhileScrollingAndOpeningDetails() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode", "-DemoScreen", "transactions"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sidebar-transactions"].waitForExistence(timeout: 10))
+        let title = app.staticTexts.matching(identifier: "Transactions").allElementsBoundByIndex
+            .first { $0.frame.minX > app.scrollViews["regular-sidebar"].frame.maxX }!
+        let titleFrame = title.frame
+        let list = app.collectionViews.allElementsBoundByIndex.first { $0.isHittable }!
+        let listFrame = list.frame
+        let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.8))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)),
+                    withVelocity: .slow, thenHoldForDuration: 0)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Unfolded title after scrolling"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        XCTAssertTrue(title.isHittable, app.debugDescription)
+        XCTAssertEqual(title.frame.minY, titleFrame.minY, accuracy: 1)
+        XCTAssertEqual(list.frame.minY, listFrame.minY, accuracy: 1)
+
+        app.buttons["sidebar-accounts"].tap()
+        let account = app.collectionViews["accounts-overview"].staticTexts["Summit Cash Card"].firstMatch
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        account.tap()
+        XCTAssertTrue(app.buttons["Account settings"].waitForExistence(timeout: 3))
+        let accountTitle = app.staticTexts.matching(identifier: "Summit Cash Card").allElementsBoundByIndex
+            .first { $0.frame.minX > app.frame.width * 0.3 && $0.frame.minY < titleFrame.maxY + 2 }!
+        XCTAssertEqual(accountTitle.frame.minY, titleFrame.minY, accuracy: 1)
+        app.buttons["BackButton"].tap()
+        app.buttons["sidebar-transactions"].tap()
+        XCTAssertEqual(app.collectionViews.firstMatch.frame.minY, listFrame.minY, accuracy: 1)
+    }
+
+    func testExpandedPagesSwipeAndSidebarBrandScrolls() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        let sidebar = app.scrollViews["regular-sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
+        let brand = app.staticTexts["sidebar-brand"]
+        XCTAssertLessThanOrEqual(app.buttons["sidebar-dashboard"].frame.minY - brand.frame.maxY, 12)
+        let canvas = app.collectionViews.allElementsBoundByIndex.first { $0.isHittable }!
+        let start = canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.15))
+        start.press(forDuration: 0.05,
+                    thenDragTo: canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.15)),
+                    withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["sidebar-transactions"].isSelected, app.debugDescription)
+        XCTAssertTrue(app.staticTexts.matching(identifier: "Blue Bottle Coffee").allElementsBoundByIndex.last!.isHittable)
+        XCTAssertTrue(app.buttons["Filter"].isHittable)
+        let transactions = app.collectionViews.allElementsBoundByIndex.first { $0.isHittable }!
+        let back = transactions.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.3))
+        back.press(forDuration: 0.05,
+                   thenDragTo: transactions.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.3)),
+                   withVelocity: .slow, thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["sidebar-dashboard"].isSelected, app.debugDescription)
+        let cards = sidebar.buttons["Credit cards"]
+        let deposits = sidebar.buttons["Depository"]
+        XCTAssertEqual(cards.value as? String, "Collapsed")
+        XCTAssertEqual(deposits.value as? String, "Collapsed")
+        cards.tap()
+        XCTAssertEqual(cards.value as? String, "Expanded")
+        XCTAssertEqual(deposits.value as? String, "Collapsed")
+        deposits.tap()
+        sidebar.swipeUp(velocity: .slow)
+        XCTAssertFalse(brand.isHittable)
+        XCTAssertFalse(sidebar.buttons["Settings"].exists)
+        let settings = app.buttons["Settings"]
+        XCTAssertTrue(settings.isHittable)
+        XCTAssertGreaterThan(settings.frame.minX, sidebar.frame.maxX)
+        settings.tap()
+        XCTAssertTrue(app.buttons["close-settings"].waitForExistence(timeout: 3), app.debugDescription)
+    }
+
+    func testTransactionsUseTwoColumnsAndPresentDetailSheets() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode", "-DemoScreen", "transactions"]
+        app.launch()
+        let sidebar = app.scrollViews["regular-sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10), app.debugDescription)
+        let sidebarFrame = sidebar.frame
+        let listFrame = app.collectionViews.firstMatch.frame
+        XCTAssertGreaterThan(listFrame.width, app.frame.width * 0.55, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Select a transaction"].exists)
+        XCTAssertFalse(app.searchFields.firstMatch.exists)
+        XCTAssertTrue(app.buttons["Search"].isHittable)
+
+        app.staticTexts.matching(identifier: "Blue Bottle Coffee").allElementsBoundByIndex.last!.tap()
+        XCTAssertTrue(app.staticTexts["Original description"].waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(app.buttons["transaction-note"].isHittable)
+        XCTAssertTrue(app.buttons["close-transaction"].isHittable)
+        app.buttons["close-transaction"].tap()
+        XCTAssertEqual(sidebar.frame.width, sidebarFrame.width, accuracy: 1)
+        XCTAssertFalse(app.staticTexts["Original description"].exists)
+        XCTAssertTrue(app.staticTexts.matching(identifier: "Whole Foods Market").allElementsBoundByIndex.last!.isHittable)
+
+        app.buttons["Search"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 3), app.debugDescription)
+        app.searchFields.firstMatch.typeText("Coffee")
+        let results = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Blue Bottle Coffee"))
+        try XCTUnwrap(results.allElementsBoundByIndex.first { $0.isHittable }).tap()
+        XCTAssertTrue(app.staticTexts["Original description"].waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertFalse(app.searchFields.firstMatch.exists)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Transaction sheet above the two-column layout"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    func testAccountsAndTagsPushDetailsInTwoColumns() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sidebar-accounts"].waitForExistence(timeout: 5))
+        let brand = app.staticTexts["sidebar-brand"]
+        XCTAssertTrue(brand.exists, app.debugDescription)
+        XCTAssertGreaterThan(brand.frame.minX, app.frame.minX + 12)
+        XCTAssertGreaterThan(brand.frame.minY, app.frame.minY + 4)
+        app.buttons["sidebar-accounts"].tap()
+        XCTAssertGreaterThan(app.collectionViews.firstMatch.frame.width, app.frame.width * 0.55)
+        let account = app.collectionViews["accounts-overview"].staticTexts["Summit Cash Card"].firstMatch
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        account.tap()
+        XCTAssertTrue(app.buttons["Account settings"].waitForExistence(timeout: 3))
+        app.buttons["BackButton"].tap()
+        app.buttons["sidebar-tags"].tap()
+        XCTAssertGreaterThan(app.collectionViews.firstMatch.frame.width, app.frame.width * 0.55)
+        app.buttons["tag-row-CAT-mock-dining"].tap()
+        XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["tag-row-CAT-mock-dining"].exists)
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["tag-row-CAT-mock-dining"].waitForExistence(timeout: 3))
+    }
+
+    func testSearchIsFloatingAcrossRegularScreens() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["sidebar-dashboard"].waitForExistence(timeout: 10))
+        for destination in ["dashboard", "accounts", "recurring", "tags", "transactions"] {
+            app.buttons["sidebar-\(destination)"].tap()
+            XCTAssertFalse(app.searchFields.firstMatch.exists)
+            XCTAssertEqual(app.buttons.matching(identifier: "Search").count, 1, app.debugDescription)
+            XCTAssertTrue(app.buttons["Search"].isHittable)
+        }
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Unfolded transaction list and floating Search"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+}

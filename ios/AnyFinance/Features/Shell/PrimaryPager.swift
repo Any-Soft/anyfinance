@@ -1,0 +1,150 @@
+import SwiftUI
+
+/// Shared native paging for the compact canvas and the regular content column.
+struct PrimaryPager: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Binding var progress: CGFloat
+    @State private var pages = PageCycle.centered(on: .dashboard)
+    @State private var scrollPhase: ScrollPhase = .idle
+    @State private var centeringOn: Destination?
+
+    private var selection: Binding<Destination?> {
+        Binding(
+            get: { appState.destination },
+            set: { if centeringOn == nil, let destination = $0 { appState.destinationSelection = destination } }
+        )
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            // Extend only the rendering into the native trailing safe area. Page sizes,
+            // content gutters and hit regions stay unchanged, and resting amounts stay opaque.
+            let fadeWidth = reduceTransparency ? 0 : min(AFLayout.pageEdgeFadeWidth, geometry.safeAreaInsets.trailing)
+            ScrollViewReader { reader in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(pages) { destination in
+                            page(destination)
+                                .modifier(PageTopFade())
+                                .frame(width: geometry.size.width, height: geometry.size.height)
+                                .background(AFColor.bgCanvas)
+                                .id(destination)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging)
+                .scrollPosition(id: selection, anchor: .leading)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                .padding(.trailing, fadeWidth)
+                .mask {
+                    HStack(spacing: 0) {
+                        LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: reduceTransparency ? 0 : AFLayout.pageEdgeFadeWidth)
+                        Rectangle()
+                        LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: fadeWidth)
+                    }
+                }
+                .padding(.trailing, -fadeWidth)
+                .onScrollGeometryChange(for: PageScrollSample.self) { scroll in
+                    let offset = scroll.containerSize.width > 0 ? scroll.contentOffset.x / scroll.containerSize.width : 0
+                    return PageScrollSample(progress: PageCycle.normalized(CGFloat(pages[0].pageIndex) + offset), leadingPage: pages[0])
+                } action: { _, sample in
+                    let value = sample.progress
+                    if let destination = centeringOn {
+                        // Ignore the old offset during the layout change; keep the title and selection still.
+                        let delta = abs(value - CGFloat(destination.pageIndex))
+                        guard min(delta, CGFloat(Destination.pages.count) - delta) < 0.001 else { return }
+                        centeringOn = nil
+                    }
+                    progress = value
+                }
+                .onChange(of: pages) { _, _ in
+                    var transaction = SwiftUI.Transaction(animation: nil)
+                    transaction.disablesAnimations = true
+                    withTransaction(transaction) {
+                        reader.scrollTo(appState.destination, anchor: .leading)
+                    }
+                }
+                .onScrollPhaseChange { _, phase in
+                    scrollPhase = phase
+                    if phase == .idle { centerSelection() }
+                }
+                .task(id: appState.destination) {
+                    // An immediate (e.g. Reduce Motion) navigation may have no animated scroll phase.
+                    await Task.yield()
+                    if scrollPhase == .idle { centerSelection() }
+                }
+                .task(id: geometry.size.width) {
+                    // Folding can create the pager before its final safe-area width is known.
+                    // Re-anchor after every width change so the old offset cannot land between pages.
+                    centerSelection()
+                    reader.scrollTo(appState.destination, anchor: .leading)
+                }
+            }
+        }
+        .ignoresSafeArea(.container, edges: sizeClass == .compact ? [.top, .bottom] : .bottom)
+        .background(AFColor.bgCanvas)
+    }
+
+    private func centerSelection() {
+        let centered = PageCycle.centered(on: appState.destination)
+        guard pages != centered else { return }
+        var transaction = SwiftUI.Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            // Keep the same view identities, then re-anchor the selected page in onChange.
+            centeringOn = appState.destination
+            pages = centered
+            progress = CGFloat(appState.destination.pageIndex)
+        }
+    }
+
+    @ViewBuilder private func page(_ destination: Destination) -> some View {
+        @Bindable var appState = appState
+        switch destination {
+        case .dashboard: DashboardView()
+        case .transactions: TransactionsListView()
+        case .accounts: AccountsOverviewView(selection: $appState.selectedAccountID)
+        case .tags: TagsListView(selection: $appState.selectedTagID)
+        case .recurring: RecurringView()
+        case .settings: EmptyView()
+        }
+    }
+}
+
+/// Include the ordering so the observer runs after a reorder even if the logical progress is unchanged.
+private struct PageScrollSample: Equatable {
+    let progress: CGFloat
+    let leadingPage: Destination
+}
+
+/// A viewport mask, with no overlay or layout inset. Resting headlines remain fully opaque;
+/// content softens as it scrolls under the fixed heading. No timed animation follows the gesture.
+private struct PageTopFade: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @State private var scrolled: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: CGFloat.self) { scroll in
+                max(0, scroll.contentOffset.y + scroll.contentInsets.top)
+            } action: { _, offset in
+                scrolled = offset
+            }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [.black.opacity(reduceTransparency ? 1 : 1 - min(1, scrolled / AFLayout.pageEdgeFadeWidth)), .black],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: AFLayout.pageEdgeFadeWidth)
+                    Rectangle()
+                }
+            }
+    }
+}

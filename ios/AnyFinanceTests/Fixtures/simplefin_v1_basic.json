@@ -1,0 +1,69 @@
+{
+  "errors": [
+    "Example Bank: sign-in needs attention\nplease re-authenticate"
+  ],
+  "accounts": [
+    {
+      "org": {
+        "domain": "examplebank.example",
+        "name": "Example Bank",
+        "sfin-url": "https://sfin.examplebank.example",
+        "url": "https://www.examplebank.example",
+        "id": "examplebank.example"
+      },
+      "id": "ACT-1001",
+      "name": "Everyday Checking",
+      "currency": "USD",
+      "balance": "1234.56",
+      "available-balance": "1200.00",
+      "balance-date": 1767225600,
+      "transactions": [
+        {
+          "id": "TX-1",
+          "posted": 1767139200,
+          "amount": "-33.45",
+          "description": "WHOLEFDS MKT 10432",
+          "transacted_at": 1767052800
+        },
+        {
+          "id": "TX-2",
+          "posted": 1767052800,
+          "amount": "2850.00",
+          "description": "ACME PAYROLL",
+          "pending": false
+        },
+        {
+          "id": "TX-3",
+          "posted": 0,
+          "amount": "-6.75",
+          "description": "BLUE BOTTLE COFFEE",
+          "transacted_at": 1767200000,
+          "pending": true,
+          "extra": { "category": "coffee" }
+        }
+      ],
+      "extra": { "note": "ignored" }
+    },
+    {
+      "org": {
+        "domain": "examplecards.example",
+        "name": "Example Cards",
+        "sfin-url": "https://sfin.examplecards.example",
+        "id": "examplecards.example"
+      },
+      "id": "ACT-1002",
+      "name": "Rewards Visa",
+      "currency": "USD",
+      "balance": "-412.19",
+      "balance-date": 1767225600,
+      "transactions": [
+        {
+          "id": "TX-10",
+          "posted": 1767139200,
+          "amount": "-20.00",
+          "description": "SHELL OIL 57444"
+        }
+      ]
+    }
+  ]
+}

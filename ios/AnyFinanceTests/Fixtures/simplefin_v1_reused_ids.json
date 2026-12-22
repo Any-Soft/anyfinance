@@ -1,0 +1,29 @@
+{
+  "errors": [],
+  "accounts": [
+    {
+      "org": { "domain": "sharedbank.example", "name": "Shared Bank", "sfin-url": "https://sfin.sharedbank.example", "id": "sharedbank.example" },
+      "id": "ACT-3001",
+      "name": "Checking",
+      "currency": "USD",
+      "balance": "100.00",
+      "balance-date": 1767225600,
+      "transactions": [
+        { "id": "TX-1", "posted": 1767139200, "amount": "-10.00", "description": "COFFEE A" },
+        { "id": "TX-2", "posted": 1767139200, "amount": "-20.00", "description": "LUNCH A" }
+      ]
+    },
+    {
+      "org": { "domain": "sharedbank.example", "name": "Shared Bank", "sfin-url": "https://sfin.sharedbank.example", "id": "sharedbank.example" },
+      "id": "ACT-3002",
+      "name": "Savings",
+      "currency": "USD",
+      "balance": "900.00",
+      "balance-date": 1767225600,
+      "transactions": [
+        { "id": "TX-1", "posted": 1767139200, "amount": "5.00", "description": "INTEREST B" },
+        { "id": "TX-2", "posted": 1767139200, "amount": "7.50", "description": "BONUS B" }
+      ]
+    }
+  ]
+}

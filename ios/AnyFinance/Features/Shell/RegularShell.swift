@@ -1,0 +1,74 @@
+import SwiftUI
+
+/// One stable two-column shell for every destination. Details push in the content column.
+struct RegularShell: View {
+    @Environment(AppState.self) private var appState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var toolbarDestination: Destination?
+    @State private var pageProgress: CGFloat?
+
+    private var actionPage: Destination { toolbarDestination ?? appState.destination }
+
+    var body: some View {
+        @Bindable var appState = appState
+        GeometryReader { geometry in
+            // A tall horizontal bar reserves the entire top band, even over the sidebar.
+            // Let its scrolling brand use that space, with controls below the bar.
+            let headerSpace = geometry.safeAreaInsets.top > AFSpace.rowMinHeight ? geometry.safeAreaInsets.top : 0
+            HStack(spacing: 0) {
+                RegularSidebar(selectionProgress: pageProgress ?? CGFloat(appState.destination.pageIndex),
+                               headerSpace: headerSpace)
+                    .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
+                    .frame(maxHeight: .infinity)
+                    .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                Divider()
+                    .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                NavigationStack(path: $appState.navigationPath) {
+                    root
+                        .afPinnedPageTitle(appState.destination.title)
+                        .toolbarTitleAlignment(.leading)
+                        .toolbarMinimizationBehavior(.never, for: .navigationBar)
+                        .scrollEdgeEffectStyle(.soft, for: .top)
+                        .toolbar {
+                            RegularSearchToolbar()
+                            if actionPage == .dashboard || actionPage == .transactions {
+                                ToolbarItemGroup(placement: .topBarTrailing) {
+                                    TransactionFilterButton()
+                                    SavedFilterShortcutButtons()
+                                    if appState.transactionFilter.isActive { ClearTransactionFiltersButton() }
+                                }
+                            }
+                            if actionPage == .recurring {
+                                ToolbarItem(placement: .topBarTrailing) { RecurringFilterMenu() }
+                            }
+                            if actionPage == .tags { TagManagementToolbar(placement: .primaryAction) }
+                        }
+                        .navigationDestination(for: DetailRoute.self) { route in
+                            DetailDestinationView(route: route)
+                                .toolbarMinimizationBehavior(.never, for: .navigationBar)
+                                .scrollEdgeEffectStyle(.soft, for: .top)
+                                .toolbar { RegularSearchToolbar() }
+                        }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(AFColor.bgCanvas)
+        .onChange(of: appState.destination, initial: true) { _, destination in
+            withAnimation(toolbarDestination == nil || reduceMotion ? nil : .smooth(duration: 0.25)) {
+                toolbarDestination = destination
+            }
+        }
+    }
+
+    @ViewBuilder private var root: some View {
+        if appState.destination == .settings {
+            SettingsView()
+        } else {
+            PrimaryPager(progress: Binding(
+                get: { pageProgress ?? CGFloat(appState.destination.pageIndex) },
+                set: { pageProgress = $0 }
+            ))
+        }
+    }
+}

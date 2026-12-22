@@ -1,0 +1,41 @@
+{
+  "added": [
+    {
+      "account_id": "acct-1",
+      "transaction_id": "tx-m1",
+      "pending_transaction_id": null,
+      "amount": 1.0,
+      "iso_currency_code": "USD",
+      "date": "2026-11-01",
+      "authorized_date": "2026-11-01",
+      "name": "MUT ONE",
+      "merchant_name": null,
+      "pending": false,
+      "personal_finance_category": {
+        "primary": "FOOD_AND_DRINK",
+        "detailed": "FOOD_AND_DRINK_COFFEE",
+        "confidence_level": "HIGH"
+      }
+    }
+  ],
+  "modified": [],
+  "removed": [],
+  "accounts": [
+    {
+      "account_id": "acct-1",
+      "name": "Plaid Checking",
+      "official_name": "Plaid Gold Standard Checking",
+      "mask": "0000",
+      "type": "depository",
+      "subtype": "checking",
+      "balances": {
+        "available": 100.0,
+        "current": 110.0,
+        "limit": null,
+        "iso_currency_code": "USD"
+      }
+    }
+  ],
+  "next_cursor": "cursor-mid",
+  "has_more": true
+}

@@ -1,0 +1,6 @@
+{
+  "error_type": "TRANSACTIONS_ERROR",
+  "error_code": "TRANSACTIONS_SYNC_MUTATION_DURING_PAGINATION",
+  "error_message": "fake",
+  "request_id": "r"
+}
