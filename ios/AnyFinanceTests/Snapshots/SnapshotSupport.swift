@@ -9,7 +9,7 @@ import UIKit
 //
 // - Data: the built-in demo data (`MockData`), in memory. No Keychain, no network, no saved preferences.
 // - Clock: one fixed "now", calendar, time zone and locale, passed to the demo data and to every view model.
-// - Canvas: fixed point sizes, explicit size classes, text size and color scheme, zero safe-area insets, 2x pixels.
+// - Canvas: fixed point sizes, explicit size classes, text size and color scheme, the device's own safe-area insets, 2x pixels.
 //
 // Baselines live in `__Snapshots__/AppSnapshotTests/` next to this file and are tied to the simulator and OS they
 // were recorded on (AGENTS.md, "Snapshot tests").
@@ -73,7 +73,7 @@ enum SnapshotCanvas {
 
 
 /// A window that keeps the canvas size even though iOS sizes a scene's windows to the scene, which follows the
-/// simulator's fold pose and orientation. Reports zero safe-area insets.
+/// simulator's fold pose and orientation.
 private final class SnapshotWindow: UIWindow {
     private let fixedSize: CGSize
 
@@ -99,7 +99,6 @@ private final class SnapshotWindow: UIWindow {
         }
     }
 
-    override var safeAreaInsets: UIEdgeInsets { .zero }
 }
 
 /// Hosts one SwiftUI view in a window of the test host's scene, at a fixed size and with fixed traits.
@@ -129,9 +128,10 @@ final class SnapshotHost {
             .environment(\.dynamicTypeSize, .large)
             .environment(\.colorScheme, colorScheme)
             .transaction { $0.disablesAnimations = true }
-            // Duo moves toolbars to the side depending on the simulator's fold pose and orientation. Keep them
-            // horizontal so a baseline does not depend on the pose the simulator happens to be in.
-            .toolbarVerticalBehavior(.disabled)
+            // Compact keeps Duo's native vertical side bars, as on the folded outer display. The regular canvas is
+            // wider than the folded screen, so Duo would place vertical bars inside the canvas, over the content;
+            // regular snapshots use horizontal bars instead.
+            .toolbarVerticalBehavior(canvas == .compact ? .automatic : .disabled)
 
         let window = SnapshotWindow(windowScene: scene, fixedSize: canvas.size)
         window.windowLevel = .alert + 1
@@ -159,16 +159,9 @@ final class SnapshotHost {
     }
 
 
-    /// The window's current contents at the fixed scale, in sRGB, with safe-area insets zeroed so the status bar,
-    /// home indicator and Duo's bars never move content.
+    /// The window's current contents at the fixed scale, in sRGB, framed like the live app: the device's own
+    /// safe-area insets and Duo's vertical side bars are kept.
     func image() -> UIImage {
-        let insets = window.safeAreaInsets
-        if let root = window.rootViewController {
-            root.additionalSafeAreaInsets = UIEdgeInsets(
-                top: -insets.top, left: -insets.left, bottom: -insets.bottom, right: -insets.right
-            )
-            root.view.layoutIfNeeded()
-        }
         let format = UIGraphicsImageRendererFormat()
         format.scale = Self.scale
         format.opaque = true
