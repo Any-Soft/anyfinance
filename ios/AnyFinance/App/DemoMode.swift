@@ -69,7 +69,9 @@ enum DemoMode {
 
 extension AppEnvironment {
     /// Fully fake environment for demo mode: in-memory data, offline HTTP, in-memory secret store.
-    static func demo() -> AppEnvironment {
+    /// The demo data is dated relative to `now` on `calendar`. Demo mode uses the real date; snapshot tests pin both
+    /// so their images never change with the day, month or time zone.
+    static func demo(now: Date = .now, calendar: Calendar = .current) -> AppEnvironment {
         guard let container = try? AppSchema.makeContainer(inMemory: true) else { fatalError("SwiftData is unavailable") }
         let plaidStorage = InMemoryPlaidSecretStore()
         let settings = InMemoryPlaidSettings()
@@ -85,7 +87,8 @@ extension AppEnvironment {
             container: container, credentials: InMemorySimpleFINCredentialStore(), http: OfflineHTTPClient(),
             logStorage: InMemoryRequestLogStorage(), plaidStorage: plaidStorage, plaidSettings: settings,
             categorizer: UnavailableCategorizer(note: "AI tagging is disabled in demo mode. Run AnyFinance normally on a compatible device to suggest tags for your synced transactions."),
-            splitwiseStore: splitwiseStore, splitwiseClient: { _ in FakeSplitwiseClient() }
+            splitwiseStore: splitwiseStore, splitwiseClient: { _ in FakeSplitwiseClient() },
+            demoRepository: MockFinanceRepository(now: now, calendar: calendar)
         )
     }
 

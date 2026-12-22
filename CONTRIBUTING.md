@@ -35,6 +35,8 @@ xcodebuild test \
 
 Use any iOS 27.2 simulator name you have installed if iPhone Duo is not available.
 
+The same scheme runs a few snapshot tests (`ios/AnyFinanceTests/Snapshots`) that compare demo-data screens with the PNG baselines in `__Snapshots__`. The baselines are recorded on the iPhone Duo iOS 27.2 simulator, while it is folded (closed), so these tests are only meaningful there. After an intended UI change, re-record with `TEST_RUNNER_ANYFINANCE_RECORD_SNAPSHOTS=1 xcodebuild test …` (or `ANYFINANCE_RECORD_SNAPSHOTS=1` in the scheme's test environment), then review every changed image before you commit it.
+
 UI tests live in `ios/AnyFinanceUITests` and run against demo data. Use the **AnyFinanceDuoUITests** scheme:
 
 ```bash

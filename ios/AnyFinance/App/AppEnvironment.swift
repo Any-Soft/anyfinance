@@ -39,7 +39,9 @@ struct AppEnvironment {
         splitwiseStore: any SplitwiseSecretStore = InMemorySplitwiseStore(),
         splitwiseClient: (@Sendable (SplitwiseAPIKey) -> any SplitwiseAPI)? = nil,
         walletClient: any WalletClient = UnavailableWalletClient(),
-        savedFilters: SavedFilterStore = SavedFilterStore()
+        savedFilters: SavedFilterStore = SavedFilterStore(),
+        // The built-in demo data. It is generated relative to its own "now"; snapshot tests pass a fixed one.
+        demoRepository: MockFinanceRepository = MockFinanceRepository()
     ) -> AppEnvironment {
         let dataStore = FinanceDataStore(modelContainer: container)
         let limiter = RequestRateLimiter(storage: logStorage)
@@ -60,7 +62,7 @@ struct AppEnvironment {
             service: plaidService, secrets: plaidStorage, settings: plaidSettings, dataStore: dataStore,
             presenter: linkPresenter, clock: clock
         )
-        let demo = MockFinanceRepository()
+        let demo = demoRepository
         let live = SwiftDataFinanceRepository(dataStore: dataStore)
         let store = FinanceStore(repository: demo, source: .demo)
         let connection = ConnectionController(

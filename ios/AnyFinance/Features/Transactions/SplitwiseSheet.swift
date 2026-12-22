@@ -96,7 +96,7 @@ struct SplitwiseSheet: View {
             }
             .afListRow()
             LabeledContent("Date") {
-                Text(model.date.formatted(date: .abbreviated, time: .omitted))
+                Text(model.dateText)
                     .foregroundStyle(AFColor.inkSecondary)
             }
             .afListRow()

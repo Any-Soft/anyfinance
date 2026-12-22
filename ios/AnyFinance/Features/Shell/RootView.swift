@@ -16,11 +16,20 @@ struct RootView: View {
     /// Runs before anything else (demo mode seeds its fake Plaid state here).
     var prepare: (@MainActor () async -> Void)?
 
-    init(store: FinanceStore, splitwise: SplitwiseController? = nil, prepare: (@MainActor () async -> Void)? = nil) {
+    /// The trailing parameters exist for snapshot tests and default to the live behavior: `appState` lets a test own
+    /// an in-memory state (destination, hidden sidebar) instead of the one saved in `UserDefaults`, and
+    /// `now` / `calendar` / `locale` pin every view model to a fixed clock.
+    init(
+        store: FinanceStore, splitwise: SplitwiseController? = nil, prepare: (@MainActor () async -> Void)? = nil,
+        appState: AppState? = nil,
+        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+    ) {
         // Demo mode stays in memory, like the other local preferences.
-        let state = AppState(defaults: DemoMode.isEnabled ? nil : .standard)
+        let state = appState ?? AppState(defaults: DemoMode.isEnabled ? nil : .standard)
         _appState = State(initialValue: state)
-        _models = State(initialValue: FeatureModels(store: store, appState: state, splitwise: splitwise))
+        _models = State(initialValue: FeatureModels(
+            store: store, appState: state, splitwise: splitwise, now: now, calendar: calendar, locale: locale
+        ))
         self.prepare = prepare
     }
 

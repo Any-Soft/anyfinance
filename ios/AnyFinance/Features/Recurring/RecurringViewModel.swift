@@ -12,6 +12,8 @@ final class RecurringViewModel {
     private let store: FinanceStore
     private let defaults: UserDefaults?
     private let calendar: Calendar
+    /// The clock behind "today". Injectable so tests and snapshots can pin the day.
+    private let now: () -> Date
     private static let storageKey = "recurringSchedules.v1"
     private var live = Preferences()
     private var demo = Preferences()
@@ -37,10 +39,14 @@ final class RecurringViewModel {
     var showSuggestions = false
     var suggestedEditor: RecurringSeries?
 
-    init(store: FinanceStore, defaults: UserDefaults? = nil, calendar: Calendar = .current) {
+    init(
+        store: FinanceStore, defaults: UserDefaults? = nil, calendar: Calendar = .current,
+        now: @escaping () -> Date = { Date() }
+    ) {
         self.store = store
         self.defaults = defaults
         self.calendar = calendar
+        self.now = now
         if let data = defaults?.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode(Preferences.self, from: data) {
             live = decoded
@@ -62,7 +68,11 @@ final class RecurringViewModel {
             ? date.formatted(.dateTime.month(.wide)) : date.formatted(.dateTime.month(.wide).year())
     }
 
-    func month(today: Date = .now) -> RecurringMonth {
+    /// The current moment on the injected clock.
+    var today: Date { now() }
+
+    func month(today: Date? = nil) -> RecurringMonth {
+        let today = today ?? now()
         let month = calendar.dateInterval(of: .month, for: selectedMonth ?? today)
             ?? DateInterval(start: today, duration: 0)
         let filter = currentAccount
@@ -72,8 +82,8 @@ final class RecurringViewModel {
     }
 
     /// Only confirmed charges, independent of the selected month, currency or account.
-    func isRecurring(_ id: TransactionID, today: Date = .now) -> Bool {
-        matches(today: today).postedIDs.contains(id)
+    func isRecurring(_ id: TransactionID, today: Date? = nil) -> Bool {
+        matches(today: today ?? now()).postedIDs.contains(id)
     }
 
     private func matches(today: Date) -> MatchIndex {
@@ -155,7 +165,7 @@ final class RecurringViewModel {
               let account = store.account(transaction.accountID) else { return nil }
         let key = RecurringKey(transaction)
         guard let charges = groups()[key] else { return nil }
-        return seriesFor(key, charges: charges, account: account.name, today: .now, manual: transaction)
+        return seriesFor(key, charges: charges, account: account.name, today: now(), manual: transaction)
     }
 
     func save(_ series: RecurringSeries, schedule: PaymentSchedule?) {

@@ -3,31 +3,37 @@ import Foundation
 /// In-memory repository backed by `MockData`. Used for milestone 1 screens and tests.
 struct MockFinanceRepository: FinanceRepository {
     let now: Date
+    /// Day arithmetic for the generated dates. Tests pin it with `now` so the data never depends on the machine's
+    /// time zone.
+    let calendar: Calendar
 
-    init(now: Date = .now) {
+    init(now: Date = .now, calendar: Calendar = .current) {
         self.now = now
+        self.calendar = calendar
     }
 
+    private var snapshot: MockData.Snapshot { MockData.snapshot(now: now, calendar: calendar) }
+
     func categories() async throws -> [Category] {
-        MockData.snapshot(now: now).categories
+        snapshot.categories
     }
 
     func accounts() async throws -> [Account] {
-        MockData.snapshot(now: now).accounts
+        snapshot.accounts
     }
 
     func transactions(accountID: AccountID?) async throws -> [Transaction] {
-        let all = MockData.snapshot(now: now).transactions
+        let all = snapshot.transactions
         guard let accountID else { return all }
         return all.filter { $0.accountID == accountID }
     }
 
     func groups() async throws -> [TagGroup] {
-        MockData.snapshot(now: now).groups
+        snapshot.groups
     }
 
     func netWorthHistory() async throws -> [BalancePoint] {
-        MockData.snapshot(now: now).netWorthHistory
+        snapshot.netWorthHistory
     }
 
     /// Demo data is read-only; `FinanceStore` keeps every in-memory change for the session.
@@ -50,7 +56,7 @@ struct MockFinanceRepository: FinanceRepository {
     func setAccountHidden(_ hidden: Bool, for id: AccountID) async throws {}
 
     func splitwiseLinks() async throws -> [SplitwiseLink] {
-        MockData.snapshot(now: now).splitwiseLinks
+        snapshot.splitwiseLinks
     }
     func saveSplitwiseLink(_ link: SplitwiseLink) async throws {}
     func deleteSplitwiseLink(for id: TransactionID) async throws {}

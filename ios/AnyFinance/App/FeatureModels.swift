@@ -11,15 +11,23 @@ struct FeatureModels {
     let recurring: RecurringViewModel
     let search: SearchViewModel
 
-    init(store: FinanceStore, appState: AppState, splitwise: SplitwiseController? = nil) {
-        dashboard = DashboardViewModel(store: store, appState: appState)
+    /// `now`, `calendar` and `locale` default to the device's, as before. Snapshot tests pass fixed ones so "this
+    /// month", TODAY / YESTERDAY headers and month names never drift with the date, time zone or region.
+    init(
+        store: FinanceStore, appState: AppState, splitwise: SplitwiseController? = nil,
+        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+    ) {
+        dashboard = DashboardViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
         transactions = TransactionsViewModel(
-            store: store, appState: appState, splitwise: splitwise, handoff: UIKitSplitwiseHandoff()
+            store: store, appState: appState, splitwise: splitwise, handoff: UIKitSplitwiseHandoff(),
+            now: now, calendar: calendar, locale: locale
         )
-        accounts = AccountsViewModel(store: store, appState: appState)
-        tags = TagsViewModel(store: store, appState: appState)
-        recurring = RecurringViewModel(store: store, defaults: DemoMode.isEnabled ? nil : .standard)
-        search = SearchViewModel(store: store, appState: appState)
+        accounts = AccountsViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
+        tags = TagsViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
+        recurring = RecurringViewModel(
+            store: store, defaults: DemoMode.isEnabled ? nil : .standard, calendar: calendar, now: now
+        )
+        search = SearchViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
     }
 }
 
