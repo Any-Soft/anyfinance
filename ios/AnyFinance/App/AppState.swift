@@ -57,6 +57,19 @@ final class AppState {
     var collapsedTagGroups: Set<String> = []
     /// The Dashboard "Top tags" card shows tags or groups.
     var topSpendMode: TopSpendMode = .tags
+    /// Regular width only: the sidebar is tucked away and content takes the full width. Compact never reads it, so
+    /// folding and unfolding returns to the same choice. Saved locally so it also survives a relaunch.
+    private(set) var isSidebarHidden = false
+    var sidebarToggleTitle: String { isSidebarHidden ? "Show Sidebar" : "Hide Sidebar" }
+
+    @ObservationIgnored private let defaults: UserDefaults?
+    static let sidebarHiddenKey = "regularSidebarHidden.v1"
+
+    /// Demo, previews and tests keep everything in memory (`defaults` nil); live scenes pass `.standard`.
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+        isSidebarHidden = defaults?.bool(forKey: Self.sidebarHiddenKey) ?? false
+    }
 
     // MARK: Presentation
 
@@ -129,6 +142,14 @@ final class AppState {
 
     func openAccountSettings(_ id: AccountID) {
         accountSettingsID = id
+    }
+
+    func toggleSidebar() { setSidebarHidden(!isSidebarHidden) }
+
+    func setSidebarHidden(_ hidden: Bool) {
+        guard hidden != isSidebarHidden else { return }
+        isSidebarHidden = hidden
+        defaults?.set(hidden, forKey: Self.sidebarHiddenKey)
     }
 
     func toggleAccountGroup(_ type: AccountType) {

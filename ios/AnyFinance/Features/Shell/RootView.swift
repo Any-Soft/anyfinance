@@ -17,7 +17,8 @@ struct RootView: View {
     var prepare: (@MainActor () async -> Void)?
 
     init(store: FinanceStore, splitwise: SplitwiseController? = nil, prepare: (@MainActor () async -> Void)? = nil) {
-        let state = AppState()
+        // Demo mode stays in memory, like the other local preferences.
+        let state = AppState(defaults: DemoMode.isEnabled ? nil : .standard)
         _appState = State(initialValue: state)
         _models = State(initialValue: FeatureModels(store: store, appState: state, splitwise: splitwise))
         self.prepare = prepare

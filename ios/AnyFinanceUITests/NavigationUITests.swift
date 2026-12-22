@@ -607,4 +607,14 @@ final class NavigationUITests: XCTestCase {
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: to, dy: 0.50))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
     }
+
+    func testCompactHasNoSidebarOrSidebarToggle() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Search"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["sidebar-toggle"].exists)
+        XCTAssertFalse(app.scrollViews["regular-sidebar"].exists)
+    }
 }

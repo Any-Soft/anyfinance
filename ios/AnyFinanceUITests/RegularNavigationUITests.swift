@@ -234,4 +234,49 @@ final class RegularNavigationUITests: XCTestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }
+
+    func testSidebarHidesAndShowsFromRootAndPushedDetail() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode"]
+        app.launch()
+        let sidebar = app.scrollViews["regular-sidebar"]
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
+        func toggle() throws -> XCUIElement {
+            let buttons = app.buttons.matching(identifier: "sidebar-toggle")
+            XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+            return try XCTUnwrap(buttons.allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
+        }
+        app.buttons["sidebar-tags"].tap()
+        let row = app.buttons["tag-row-CAT-mock-dining"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let shownLeading = row.frame.minX
+        XCTAssertGreaterThan(shownLeading, sidebar.frame.maxX)
+        XCTAssertEqual(try toggle().label, "Hide Sidebar")
+
+        try toggle().tap()
+        XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3), app.debugDescription)
+        XCTAssertFalse(app.buttons["sidebar-tags"].exists)
+        XCTAssertEqual(try toggle().label, "Show Sidebar")
+        // Content takes the freed width, and Search stays in the content toolbar.
+        XCTAssertLessThan(row.frame.minX, shownLeading)
+        XCTAssertTrue(app.buttons["Search"].isHittable)
+        let hidden = XCTAttachment(screenshot: app.screenshot())
+        hidden.name = "Tags with the sidebar hidden"
+        hidden.lifetime = .keepAlways
+        add(hidden)
+
+        // A pushed detail keeps the choice and offers the same toggle.
+        row.tap()
+        XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
+        XCTAssertFalse(sidebar.exists)
+        try toggle().tap()
+        XCTAssertTrue(sidebar.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(app.buttons["sidebar-tags"].isSelected)
+        XCTAssertEqual(try toggle().label, "Hide Sidebar")
+        XCTAssertTrue(app.buttons["Edit tag"].exists)
+        app.buttons["BackButton"].tap()
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        XCTAssertGreaterThan(row.frame.minX, sidebar.frame.maxX)
+    }
 }

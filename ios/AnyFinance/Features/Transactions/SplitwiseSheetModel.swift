@@ -74,6 +74,8 @@ final class SplitwiseSheetModel: Identifiable {
     private(set) var categories: [SplitwiseCategory] = []
 
     @ObservationIgnored private let controller: SplitwiseController
+    /// Expenses already made from AnyFinance, as they were when the sheet opened: the source of "Recent".
+    @ObservationIgnored private let recentLinks: [SplitwiseLink]
     @ObservationIgnored private let onCreated: @MainActor (SplitwiseLink) -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let locale: Locale
@@ -81,7 +83,8 @@ final class SplitwiseSheetModel: Identifiable {
 
     init(
         transactionID: TransactionID, merchant: String, amount: Decimal, currencyCode: String, date: Date,
-        controller: SplitwiseController, onCreated: @escaping @MainActor (SplitwiseLink) -> Void,
+        controller: SplitwiseController, recentLinks: [SplitwiseLink] = [],
+        onCreated: @escaping @MainActor (SplitwiseLink) -> Void,
         now: @escaping () -> Date = { Date() }, locale: Locale = .current, calendar: Calendar = .current
     ) {
         self.transactionID = transactionID
@@ -91,6 +94,7 @@ final class SplitwiseSheetModel: Identifiable {
         // Outflows are the usual case: the absolute value, to cents.
         self.costText = SplitwiseMoney.string(cents: SplitwiseMoney.cents(fromAmount: amount))
         self.controller = controller
+        self.recentLinks = recentLinks
         self.onCreated = onCreated
         self.now = now
         self.locale = locale
@@ -130,15 +134,23 @@ final class SplitwiseSheetModel: Identifiable {
 
     var selectedGroup: SplitwiseGroup? { groups.first { $0.id == selectedGroupID } }
 
-    /// Groups and friends matching the search text.
-    var visibleGroups: [SplitwiseGroup] { filtered(groups, name: \.name) }
-    var visibleFriends: [SplitwisePerson] { filtered(friends, name: \.displayName) }
-
-    private func filtered<T>(_ items: [T], name: (T) -> String) -> [T] {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return items }
-        return items.filter { name($0).localizedStandardContains(text) }
+    /// Friends matching the search text: the people most recently split with first, then everyone else by name.
+    var friendSections: SplitwiseRecents.Sections<SplitwisePerson> {
+        SplitwiseRecents.sections(
+            friends.filter { $0.id != me?.id }, id: \.id, name: \.displayName,
+            lastUsed: SplitwiseRecents.lastFriendSplits(in: recentLinks, excluding: me?.id), query: query
+        )
     }
+
+    /// Groups matching the search text: the groups most recently added to first, then the rest by name.
+    var groupSections: SplitwiseRecents.Sections<SplitwiseGroup> {
+        SplitwiseRecents.sections(
+            groups, id: \.id, name: \.name, lastUsed: SplitwiseRecents.lastGroupSplits(in: recentLinks), query: query
+        )
+    }
+
+    var visibleGroups: [SplitwiseGroup] { groupSections.all }
+    var visibleFriends: [SplitwisePerson] { friendSections.all }
 
     /// Everyone in the expense: me first, then the group's other members or the picked friends, by name.
     var participants: [SplitwisePerson] {

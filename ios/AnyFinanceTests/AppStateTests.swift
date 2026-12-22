@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import AnyFinance
 
@@ -118,5 +119,49 @@ struct AppStateTests {
         #expect(state.collapsedAccountGroups == groups.subtracting([.creditCard]))
         state.toggleAccountGroup(.creditCard)
         #expect(state.collapsedAccountGroups == groups)
+    }
+
+    @Test func sidebarStartsShownAndTogglesWithMatchingTitles() {
+        let state = AppState()
+        #expect(!state.isSidebarHidden)
+        #expect(state.sidebarToggleTitle == "Hide Sidebar")
+        state.toggleSidebar()
+        #expect(state.isSidebarHidden)
+        #expect(state.sidebarToggleTitle == "Show Sidebar")
+        state.toggleSidebar()
+        #expect(!state.isSidebarHidden)
+    }
+
+    @Test func hiddenSidebarSurvivesNavigationSoAFoldRestoresIt() {
+        // Compact never reads the flag; whatever happens while folded must leave it alone.
+        let state = AppState()
+        state.setSidebarHidden(true)
+        state.select(.tags)
+        state.openTag("TAG-1")
+        state.openTransaction("TRN-1")
+        state.isSettingsPresented = true
+        state.destinationSelection = .accounts
+        #expect(state.isSidebarHidden)
+    }
+
+    @Test func sidebarChoicePersistsAcrossLaunchesOnlyWhenGivenDefaults() throws {
+        let suite = "AppStateTests.sidebar.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        #expect(!AppState(defaults: defaults).isSidebarHidden)
+
+        let first = AppState(defaults: defaults)
+        first.toggleSidebar()
+        #expect(defaults.bool(forKey: AppState.sidebarHiddenKey))
+        #expect(AppState(defaults: defaults).isSidebarHidden)
+
+        first.setSidebarHidden(false)
+        #expect(!AppState(defaults: defaults).isSidebarHidden)
+
+        // Demo, previews and tests: in memory only.
+        let memory = AppState()
+        memory.toggleSidebar()
+        #expect(!AppState().isSidebarHidden)
+        #expect(!AppState(defaults: defaults).isSidebarHidden)
     }
 }
