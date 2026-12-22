@@ -6,7 +6,9 @@ struct RecurringView: View {
     @Environment(SyncController.self) private var sync
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var phase
-    @State private var today = Date.now
+    /// Nil until the scene reactivates or the day changes; until then "today" is read from the model's clock.
+    @State private var refreshedToday: Date?
+    private var today: Date { refreshedToday ?? model.today }
 
     private var calendarVisible: Bool { model.showCalendar ?? (sizeClass == .regular) }
 
@@ -30,8 +32,8 @@ struct RecurringView: View {
         .scrollContentBackground(.hidden)
         .background(AFColor.bgCanvas)
         .refreshable { await sync.requestSync() }
-        .onChange(of: phase) { if phase == .active { today = .now } }
-        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in today = .now }
+        .onChange(of: phase) { if phase == .active { refreshedToday = model.today } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in refreshedToday = model.today }
     }
 
     @ViewBuilder

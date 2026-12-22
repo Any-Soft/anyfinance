@@ -32,6 +32,12 @@ packages:
   LinkKit:
     url: https://github.com/plaid/plaid-link-ios-spm
     exactVersion: 7.5.0
+  # Snapshot tests (ios/AnyFinanceTests/Snapshots). Test-only: a dependency of AnyFinanceTests and nothing else,
+  # so it is never linked into the app. Pinned to an exact version like LinkKit; fetched at build time and not
+  # redistributed in this repo (THIRD_PARTY_NOTICES.md).
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    exactVersion: 1.19.7
 
 targets:
   AnyFinance:
@@ -82,8 +88,14 @@ targets:
     deploymentTarget: "27.2"
     sources:
       - path: AnyFinanceTests
+        # Snapshot baselines are read from the source tree by path, not bundled as test resources.
+        excludes:
+          - "**/__Snapshots__"
+          - "**/__Snapshots__/**"
     dependencies:
       - target: AnyFinance
+      - package: SnapshotTesting
+        product: SnapshotTesting
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ai.anysoft.anyfinance.tests

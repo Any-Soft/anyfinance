@@ -101,6 +101,13 @@ final class SplitwiseSheetModel: Identifiable {
         self.calendar = calendar
     }
 
+    /// The expense date as shown in the sheet ("Dec 5, 2026"), in the model's own locale, calendar and time zone.
+    var dateText: String {
+        date.formatted(Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: calendar.timeZone
+        ))
+    }
+
     private static func fallback(for error: Error) -> SplitwiseAddMode.Reason? {
         (error as? SplitwiseError).flatMap { SplitwiseAddMode.fallbackReason(for: $0) }
     }

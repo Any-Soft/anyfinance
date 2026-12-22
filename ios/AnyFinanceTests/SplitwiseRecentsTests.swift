@@ -139,6 +139,12 @@ struct SplitwiseSheetRecentsTests {
         return model
     }
 
+    @Test func theExpenseDateUsesTheModelsLocaleAndTimeZone() async throws {
+        // 2027-01-15 08:00 UTC, shown on the injected UTC calendar whatever the device's time zone is.
+        let model = try await make(links: [])
+        #expect(model.dateText == "Jan 15, 2027")
+    }
+
     @Test func withoutHistoryFriendsAreOneAlphabeticalList() async throws {
         let model = try await make(links: [])
         #expect(model.friendSections.recent.isEmpty)
