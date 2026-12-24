@@ -2,7 +2,7 @@
   "fill-specializations" : [
     {
       "value" : {
-        "solid" : "extended-srgb:0.06667,0.06667,0.07843,1.00000"
+        "solid" : "extended-srgb:0.95686,0.95294,0.93725,1.00000"
       }
     },
     {
@@ -21,7 +21,44 @@
       "layers" : [
         {
           "glass" : true,
-          "hidden" : false,
+          "hidden-specializations" : [
+            {
+              "value" : false
+            },
+            {
+              "appearance" : "dark",
+              "value" : true
+            },
+            {
+              "appearance" : "tinted",
+              "value" : true
+            }
+          ],
+          "image-name" : "piggy-vector-dark-on-light.svg",
+          "name" : "Low-Poly Piggy Bank (Light)",
+          "position" : {
+            "scale" : 1,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : true,
+          "hidden-specializations" : [
+            {
+              "value" : true
+            },
+            {
+              "appearance" : "dark",
+              "value" : false
+            },
+            {
+              "appearance" : "tinted",
+              "value" : false
+            }
+          ],
           "image-name" : "piggy-vector.svg",
           "name" : "Low-Poly Piggy Bank",
           "position" : {
