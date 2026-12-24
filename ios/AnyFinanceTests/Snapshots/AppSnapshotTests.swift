@@ -11,7 +11,7 @@ struct AppSnapshotTests {
     /// The whole app (`RootView`) on demo data, showing `destination`.
     private func appHost(
         _ destination: Destination, canvas: SnapshotCanvas, colorScheme: ColorScheme = .light,
-        sidebarHidden: Bool = false
+        sidebarHidden: Bool = false, horizontalBars: Bool = false
     ) async throws -> SnapshotHost {
         let environment = try await SnapshotFixture.loadedEnvironment()
         // In memory: never reads or writes the test host's saved sidebar choice.
@@ -23,7 +23,7 @@ struct AppSnapshotTests {
             now: { now }, calendar: SnapshotFixture.calendar, locale: SnapshotFixture.locale
         )
         .appEnvironment(environment)
-        let host = try SnapshotHost(root, canvas: canvas, colorScheme: colorScheme)
+        let host = try SnapshotHost(root, canvas: canvas, colorScheme: colorScheme, horizontalBars: horizontalBars)
         // Mount first, then navigate, like a launch into a start page.
         await host.settle()
         appState.select(destination)
@@ -41,6 +41,12 @@ struct AppSnapshotTests {
         try await appHost(.dashboard, canvas: .compact, colorScheme: .dark).assertSnapshot(named: "dashboardCompactDark")
     }
 
+    /// Normal-iPhone layout: compact width with horizontal top and bottom bars, so content keeps a trailing gutter.
+    @Test func dashboardCompactHorizontalBarsLight() async throws {
+        try await appHost(.dashboard, canvas: .compact, horizontalBars: true)
+            .assertSnapshot(named: "dashboardCompactHorizontalBarsLight")
+    }
+
     @Test func dashboardRegularLight() async throws {
         try await appHost(.dashboard, canvas: .regular).assertSnapshot(named: "dashboardRegularLight")
     }
@@ -49,6 +55,12 @@ struct AppSnapshotTests {
 
     @Test func transactionsCompactLight() async throws {
         try await appHost(.transactions, canvas: .compact).assertSnapshot(named: "transactionsCompactLight")
+    }
+
+    /// Normal-iPhone layout: right-aligned amounts keep a 16-point trailing gutter instead of sitting on the edge.
+    @Test func transactionsCompactHorizontalBarsLight() async throws {
+        try await appHost(.transactions, canvas: .compact, horizontalBars: true)
+            .assertSnapshot(named: "transactionsCompactHorizontalBarsLight")
     }
 
     @Test func transactionsRegularLightSidebarShown() async throws {
