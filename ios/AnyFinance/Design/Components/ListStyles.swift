@@ -2,10 +2,13 @@ import SwiftUI
 
 // List row and list container styles. System `List` stays in charge of insets and layout margins
 // (so vertical side bars and asymmetric safe areas are respected). Content gutters are explicit and shared
-// across transaction lists and Dashboard, inside those system safe areas.
+// across transaction lists and Dashboard, inside those system safe areas: equal on both sides with
+// horizontal bars (16 pt compact, 20 pt regular), and leading-only next to a vertical side bar.
 
 extension View {
-    /// Only a trailing vertical toolbar already supplies the outside gutter.
+    /// Shared content gutters. With horizontal bars the trailing gutter matches the leading one
+    /// (16 pt compact, 20 pt regular). A vertical side bar (iPhone Duo) already supplies the trailing
+    /// gutter through its control region, so only then is the trailing inset 0.
     func afContentInsets(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
         modifier(AFContentInsets(top: top, bottom: bottom))
     }
@@ -119,8 +122,8 @@ private struct AFContentInsets: ViewModifier {
     let bottom: CGFloat
 
     func body(content: Content) -> some View {
-        let horizontalBars = sizeClass == .regular && verticalEdge == nil
-        content.listRowInsets(EdgeInsets(top: top, leading: horizontalBars ? AFSpace.s16 + AFSpace.s4 : AFSpace.s16,
-                                        bottom: bottom, trailing: horizontalBars ? AFSpace.s16 + AFSpace.s4 : 0))
+        let hasVerticalBar = verticalEdge != nil
+        let leading = sizeClass == .regular && !hasVerticalBar ? AFSpace.s16 + AFSpace.s4 : AFSpace.s16
+        content.listRowInsets(EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: hasVerticalBar ? 0 : leading))
     }
 }

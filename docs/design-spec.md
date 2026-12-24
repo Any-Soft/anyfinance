@@ -183,7 +183,7 @@ Settings is a toolbar action. Chart inspection retains its own gesture and detai
 
 **Purpose.** Search, filter, review, recategorize, split, and export activity.
 
-**List row.** The same one-line merchant, tag pill, and trailing amount as Recent transactions. Regular widths add a dimmed account beside the merchant; compact widths omit it. Pending amounts are muted. Accessibility text sizes stack the content. Rows have a 28-point minimum (44 at accessibility text sizes) with no additional vertical list insets. Horizontal bars at regular width use 20-point side gutters. Compact and side-bar layouts keep a 16-point leading gutter and use the native trailing inset. Compact caps date labels group the rows without native section-header minimum heights.
+**List row.** The same one-line merchant, tag pill, and trailing amount as Recent transactions. Regular widths add a dimmed account beside the merchant; compact widths omit it. Pending amounts are muted. Accessibility text sizes stack the content. Rows have a 28-point minimum (44 at accessibility text sizes) with no additional vertical list insets. Horizontal bars use equal side gutters: 20 points at regular width, 16 at compact. Side-bar layouts keep a 16-point leading gutter and use the native trailing inset. Compact caps date labels group the rows without native section-header minimum heights.
 
 **Toolbar.** Native Filter menu on both layouts. Manual entry is outside scope.
 
@@ -454,11 +454,11 @@ The fixed compact page-title strip retains a 44-point tap area without extra ver
 
 Each tag has an **Include in spending totals** switch, on by default. Turning it off excludes the entire transaction from spending totals, both months of comparison charts, top tags, and group totals, even when the transaction also carries included tags. The setting applies immediately to historical data without removing transactions, changing tag assignments, or altering account balances. Excluded tags stay visible with an “Excluded” label; their detail keeps the transaction list. Existing stored tags remain included.
 
-The Transactions list uses `afTransactionList`, `afTransactionRow`, and `afTransactionDateRow`. `TransactionRow` owns a 28-point standard minimum (44 at accessibility text sizes); its list adds no vertical row insets or row spacing. Date headings are compact noninteractive rows with header accessibility traits and 8/4-point top/bottom insets. Regular layouts with horizontal bars use 20-point gutters on both sides. Other layouts use a 16-point leading gutter and the native trailing inset. Do not layer `afPlainRow` onto transaction rows: it adds another vertical inset. Accessibility text sizes may grow vertically.
+The Transactions list uses `afTransactionList`, `afTransactionRow`, and `afTransactionDateRow`. `TransactionRow` owns a 28-point standard minimum (44 at accessibility text sizes); its list adds no vertical row insets or row spacing. Date headings are compact noninteractive rows with header accessibility traits and 8/4-point top/bottom insets. Layouts with horizontal bars use equal gutters on both sides: 20 points at regular width, 16 at compact. Layouts with vertical side bars use a 16-point leading gutter and the native trailing inset. Do not layer `afPlainRow` onto transaction rows: it adds another vertical inset. Accessibility text sizes may grow vertically.
 
 ### November 13 simplification
 
-No third columns remain. Tags lists have no separators, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; compact content adds no further trailing gutter inside it.
+No third columns remain. Tags lists have no separators, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; content adds no further trailing gutter inside it. Compact layouts with horizontal bars use a 16-point trailing gutter.
 
 Compact transaction rows use one 28-point height across Recent transactions, Transactions, and tag/account histories, without extra row gaps. Merchant and tag typography stay unchanged; accessibility text sizes retain the larger stacked layout.
 
@@ -466,7 +466,7 @@ Transaction detail uses a native medium/large bottom sheet at either width. Tag 
 
 Tag and group lists share 32-point label rows, reduced to 8-point horizontal content gaps, with 4-point comparison bars. Group top spacing is 4 points. The picker uses 28-point choices with 4-point flow gaps, and tag flows in details also use 4-point gaps. Accessibility text sizes retain larger controls. Tag rows do not expose swipe actions: tap opens detail; long-press offers Edit tag and Delete tag.
 
-The compact pager uses a fixed 16-point rendering mask beyond the trailing content edge. It does not animate in or out or fade resting amounts. Compact rows, charts and group headings share zero extra trailing inset, retaining the system safe area and the 16-point leading gutter.
+The compact pager uses a fixed 16-point rendering mask beyond the trailing content edge. It does not animate in or out or fade resting amounts. With Duo's vertical side bars, compact rows, charts and group headings share zero extra trailing inset, retaining the system safe area and the 16-point leading gutter; with horizontal bars they share a matching 16-point trailing gutter.
 
 Dashboard keeps the “Top tags” heading and both mode-button widths fixed. The ranking area measures both modes and holds its height, so switching to fewer groups at the bottom does not clamp the list offset or move the controls. Only the chosen ranking is interactive or exposed to accessibility.
 

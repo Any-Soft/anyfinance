@@ -111,7 +111,11 @@ final class SnapshotHost {
     private let animationsWereEnabled: Bool
     private let canvasSize: CGSize
 
-    init(_ content: some View, canvas: SnapshotCanvas, colorScheme: ColorScheme) throws {
+    /// `horizontalBars` forces horizontal top and bottom bars on the compact canvas, framing a normal iPhone
+    /// instead of the folded Duo. The regular canvas always uses horizontal bars.
+    init(
+        _ content: some View, canvas: SnapshotCanvas, colorScheme: ColorScheme, horizontalBars: Bool = false
+    ) throws {
         let scene = try #require(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
             "Snapshot tests need the app test host's window scene."
@@ -128,10 +132,11 @@ final class SnapshotHost {
             .environment(\.dynamicTypeSize, .large)
             .environment(\.colorScheme, colorScheme)
             .transaction { $0.disablesAnimations = true }
-            // Compact keeps Duo's native vertical side bars, as on the folded outer display. The regular canvas is
-            // wider than the folded screen, so Duo would place vertical bars inside the canvas, over the content;
-            // regular snapshots use horizontal bars instead.
-            .toolbarVerticalBehavior(canvas == .compact ? .automatic : .disabled)
+            // Compact keeps Duo's native vertical side bars, as on the folded outer display, unless the snapshot
+            // asks for horizontal bars (the normal-iPhone layout). The regular canvas is wider than the folded
+            // screen, so Duo would place vertical bars inside the canvas, over the content; regular snapshots use
+            // horizontal bars instead.
+            .toolbarVerticalBehavior(canvas == .compact && !horizontalBars ? .automatic : .disabled)
 
         let window = SnapshotWindow(windowScene: scene, fixedSize: canvas.size)
         window.windowLevel = .alert + 1
@@ -160,7 +165,7 @@ final class SnapshotHost {
 
 
     /// The window's current contents at the fixed scale, in sRGB, framed like the live app: the device's own
-    /// safe-area insets and Duo's vertical side bars are kept.
+    /// safe-area insets and (unless horizontal bars are forced) Duo's vertical side bars are kept.
     func image() -> UIImage {
         let format = UIGraphicsImageRendererFormat()
         format.scale = Self.scale
