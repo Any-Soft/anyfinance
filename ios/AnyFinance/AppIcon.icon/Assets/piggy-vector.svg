@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" shape-rendering="geometricPrecision">
+<defs><mask id="slot" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><rect x="0" y="0" width="1024" height="1024" fill="#fff"/><rect x="472.14" y="282.21" width="138.25" height="12.45" rx="2.80" fill="#000"/></mask></defs>
+<g mask="url(#slot)">
+<polygon points="270.38,206.86 352.58,206.86 437.27,266.64 619.11,266.64 766.08,351.33 857.00,515.74 772.31,681.39 739.92,817.14 649.00,817.14 642.78,793.48 616.62,764.83 460.94,764.83 437.27,793.48 438.52,814.65 417.34,817.14 333.90,817.14 323.93,706.30 313.97,705.05 245.47,621.60 169.49,594.20 167.00,586.73 167.00,448.48 224.29,421.08 297.15,327.67" fill="#9aa0ac" stroke="#9aa0ac" stroke-width="1.2" stroke-linejoin="round"/>
+<polygon id="earL" points="270.38,206.86 353.20,299.02 290.30,300.27" fill="#7c828e" stroke="#7c828e" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="earLB" points="290.30,300.27 353.20,299.02 297.15,327.67" fill="#9aa0ab" stroke="#9aa0ab" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="earWhite" points="270.38,206.86 352.58,206.86 353.20,299.02" fill="#ecedf2" stroke="#ecedf2" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="earR" points="352.58,206.86 437.27,266.64 394.92,366.28 353.20,299.02" fill="#b9bdc6" stroke="#b9bdc6" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="headTop" points="297.15,327.67 394.92,366.28 256.05,476.50 224.29,421.08" fill="#dfe1e6" stroke="#dfe1e6" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutTop" points="224.29,421.08 256.05,476.50 184.44,475.88 167.00,448.48" fill="#dfe1e6" stroke="#dfe1e6" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutFrontTop" points="167.00,448.48 184.44,475.88 185.06,560.57 167.00,580.50 167.00,586.73" fill="#bbbfc7" stroke="#bbbfc7" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutFrontBot" points="167.00,586.73 167.00,580.50 185.06,560.57 185.06,583.62 169.49,594.20" fill="#a6abb6" stroke="#a6abb6" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutSideTop" points="184.44,475.88 256.05,476.50 185.06,560.57" fill="#aaafba" stroke="#aaafba" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutSideMid" points="185.06,560.57 256.05,476.50 246.09,584.86" fill="#8e94a0" stroke="#8e94a0" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutSideBot" points="185.06,560.57 246.09,584.86 185.06,583.62" fill="#828a97" stroke="#828a97" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="snoutChin" points="185.06,583.62 246.09,584.86 250.45,597.94 169.49,594.20" fill="#7e8591" stroke="#7e8591" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="cheek" points="256.05,476.50 394.92,366.28 519.47,512.00 323.93,706.30 313.97,705.05 245.47,621.60 250.45,597.94 246.09,584.86" fill="#bcc0c9" stroke="#bcc0c9" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="jaw" points="169.49,594.20 250.45,597.94 245.47,621.60" fill="#b4b9c3" stroke="#b4b9c3" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="topbig" points="437.27,266.64 619.11,266.64 766.08,351.33 519.47,512.00 394.92,366.28" fill="#e5e7ec" stroke="#e5e7ec" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="rightUp" points="766.08,351.33 857.00,515.74 670.18,610.39 519.47,512.00" fill="#bcc2cb" stroke="#bcc2cb" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="bellyMid" points="519.47,512.00 670.18,610.39 616.62,764.83 460.94,764.83 323.93,706.30" fill="#89919e" stroke="#89919e" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="rightLow" points="670.18,610.39 857.00,515.74 772.31,681.39 688.86,733.70" fill="#7e8693" stroke="#7e8693" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="legFL" points="323.93,706.30 460.94,764.83 417.34,817.14 333.90,817.14" fill="#c4c8d1" stroke="#c4c8d1" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="legFR" points="460.94,764.83 437.27,793.48 438.52,814.65 417.34,817.14" fill="#a7aeb8" stroke="#a7aeb8" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="legRL" points="670.18,610.39 688.86,733.70 642.78,793.48 616.62,764.83" fill="#858c99" stroke="#858c99" stroke-width="0.6" stroke-linejoin="round"/>
+<polygon id="legRR" points="688.86,733.70 772.31,681.39 739.92,817.14 649.00,817.14 642.78,793.48" fill="#aab1bb" stroke="#aab1bb" stroke-width="0.6" stroke-linejoin="round"/>
+</g></svg>
