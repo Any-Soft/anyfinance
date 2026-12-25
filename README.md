@@ -157,9 +157,18 @@ Demo mode is compiled out of release builds.
 
 Settings lists Plaid, Apple Wallet and SimpleFIN under Connections, Rules and Splitwise under Tools, and About under Other.
 
+| Provider | Cost | Setup | Best for |
+|---|---|---|---|
+| **Plaid (Free Trial)** | Free. The Trial plan allows a limited number of live Production connections (Plaid's docs list 10; the Dashboard this app was tested with showed 20). Sandbox is unlimited. | Create a free Plaid developer account and paste your keys. | Free live US bank and card sync. |
+| **SimpleFIN Bridge** | About $1.50/month. | Paste a single setup token. No API keys or OAuth setup. | Easiest setup across US and Canadian banks. |
+| **Apple Wallet (FinanceKit)** | Free. | One tap in Settings on the App Store or TestFlight build. A build from source needs Apple's FinanceKit entitlement. | Apple Card, Apple Cash and Savings. |
+| **Splitwise (optional)** | Free with copy and open, or a personal API key. | None for copy and open. An optional API key goes in Settings. | Logging shared expenses. |
+
 ### SimpleFIN Bridge
 
-1. In the SimpleFIN Bridge dashboard, create a setup token.
+SimpleFIN Bridge is a paid, read-only aggregator, about $1.50 a month, at [bridge.simplefin.org](https://bridge.simplefin.org/).
+
+1. Create an account at SimpleFIN Bridge, link your bank accounts there, and generate a **Setup Token**.
 2. In the app, open **Settings → SimpleFIN → Connect SimpleFIN** and paste the token.
 3. The app claims the token on the device and stores the returned access URL in the Keychain.
 4. Sync runs immediately, then on launch, on pull-to-refresh and optionally in the background. It stays within SimpleFIN's limit of about 24 requests a day.
@@ -179,6 +188,14 @@ aHR0cHM6Ly9icmlkZ2Uuc2ltcGxlZmluLm9yZy9zaW1wbGVmaW4vY2xhaW0vZGVtbw==
 
 Plaid also runs entirely on the device, with no backend and no webhook server. You need your own Plaid developer account.
 
+**Getting free Plaid keys**
+
+1. Sign up for a free developer account at [dashboard.plaid.com](https://dashboard.plaid.com/). No backend is required. The free Trial plan includes live Production connections, up to a lifetime limit (Plaid's docs list 10; the Dashboard this app was tested with showed 20), plus unlimited Sandbox testing. Trial plans are available to new US and Canadian teams.
+2. In the Plaid Dashboard, open the **Keys** page ([dashboard.plaid.com/developers/keys](https://dashboard.plaid.com/developers/keys)) to find your `client_id` and **Production** secret, or the **Sandbox** secret if you only want to test first.
+3. For OAuth banks such as Chase, Bank of America and Capital One, register a redirect URI first; see **OAuth banks** below.
+
+**In the app**
+
 1. Open **Settings → Plaid → Set up Plaid**. Choose **Production** for real accounts (Sandbox is for testing; each environment has its own secret).
 2. Enter your Plaid `client_id` and secret under **API credentials**. They are stored only in the Keychain and are never shown again.
 3. Choose **Connect a bank** and select all the accounts you want from that login in the same Link session.
@@ -189,7 +206,10 @@ Plaid also runs entirely on the device, with no backend and no webhook server. Y
 
 **Trial plan.** The app tracks Production connections as `N of 20`, confirms before creating one and blocks at 20. Removing a connection does not free a slot, and Sandbox does not count. The limit of 20 reflects the allocation observed on a Trial-plan Dashboard; your allocation may differ, and your Dashboard count is authoritative.
 
-**OAuth banks.** Many large US banks connect through OAuth, which needs an HTTPS redirect that opens the app as a Universal Link. The default redirect, `https://anysoft.ai/anyfinance/plaid/oauth`, belongs to the maintainers' domain and App ID. It does not return to a build signed with a different team or bundle ID, and the checked-in entitlements file has no Associated Domains entry. If you need OAuth banks in your own build:
+**OAuth banks.** Many large US banks connect through OAuth, which needs an HTTPS redirect that opens the app as a Universal Link.
+
+- **App Store or TestFlight build.** In the Plaid Dashboard, add `https://anysoft.ai/anyfinance/plaid/oauth` under **Allowed redirect URIs** (on the API settings page). That is all. These builds are already signed for that Universal Link, and it is prefilled as the default OAuth redirect in Settings.
+- **Building from source yourself.** The default redirect, `https://anysoft.ai/anyfinance/plaid/oauth`, belongs to the maintainers' domain and App ID. It does not return to a build signed with a different team or bundle ID, and the checked-in entitlements file has no Associated Domains entry. If you need OAuth banks in your own build:
 
 1. Host an HTTPS redirect page and an `apple-app-site-association` file on a domain you control. Serve the file as JSON over HTTPS without redirects, listing your App ID (`<TEAMID>.<bundle id>`) and the redirect path.
 2. Add the Associated Domains entitlement to `ios/AnyFinance/AnyFinance.entitlements`, replacing `anysoft.ai` with your domain:
@@ -209,6 +229,8 @@ Custom URL schemes are not supported. Otherwise, use banks that do not need OAut
 Never commit your `client_id`, secrets or tokens. If a secret leaks, rotate it in the Plaid Dashboard.
 
 ### Apple Wallet (FinanceKit)
+
+Apple Wallet works out of the box on the App Store and TestFlight builds. You only need to request the FinanceKit entitlement from Apple when building from source with your own team.
 
 FinanceKit access requires an entitlement that Apple grants to a specific developer account and App ID, and it only works in a build signed by that account. The checked-in entitlements file does not request it. Without your own grant, Apple Wallet shows as unavailable; use SimpleFIN Bridge or Plaid instead. Simulator builds always show Wallet as unavailable.
 
