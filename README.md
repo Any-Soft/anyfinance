@@ -2,11 +2,36 @@
 
 AnyFinance is a native SwiftUI personal finance app for iOS. It is **local-only**: there is no backend, no account to create and no analytics. The app talks directly to the providers you connect, keeps secrets in the iOS Keychain, and stores your data on the device with SwiftData.
 
-It is built for iPhone and **iPhone Duo**: the same screens adapt between the folded outer display and the unfolded inner display.
+It is built for iPhone, iPad, and **iPhone Duo**: the same screens adapt cleanly across iPhone, iPad, and both the folded outer display and the unfolded inner display of iPhone Duo.
 
 The design is monochrome. Light mode uses bone-white surfaces with neutral ink, and dark mode uses the system equivalents. Color is reserved for tag pills, spending comparisons and the AI toggle.
 
-AnyFinance is a project you build and run yourself. It is not distributed on the App Store.
+AnyFinance 1.0 is currently in App Store Review. You can try it now through the public [TestFlight beta](https://testflight.apple.com/join/rX7n1UxP), or build and run it yourself from source.
+
+<table>
+  <tr>
+    <td align="center" valign="bottom">
+      <img src="docs/images/readme-iphone.png" alt="AnyFinance Dashboard on iPhone, showing the monthly surplus chart and recent transactions" width="240" />
+      <br /><sub>iPhone</sub>
+    </td>
+    <td align="center" valign="bottom">
+      <img src="docs/images/readme-duo-folded.png" alt="AnyFinance Dashboard on the folded outer display of iPhone Duo" width="355" />
+      <br /><sub>iPhone Duo, folded</sub>
+    </td>
+  </tr>
+</table>
+<table>
+  <tr>
+    <td align="center" valign="bottom">
+      <img src="docs/images/readme-duo-unfolded.png" alt="AnyFinance on iPhone Duo, folded outer display beside the unfolded inner display with its sidebar" width="620" />
+      <br /><sub>iPhone Duo, unfolded</sub>
+    </td>
+    <td align="center" valign="bottom">
+      <img src="docs/images/readme-ipad.png" alt="AnyFinance Dashboard on iPad, with the sidebar, monthly chart, recent transactions and top tags" width="330" />
+      <br /><sub>iPad</sub>
+    </td>
+  </tr>
+</table>
 
 ## Features
 
