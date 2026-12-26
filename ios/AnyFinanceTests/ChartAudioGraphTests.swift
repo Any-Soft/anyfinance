@@ -32,11 +32,13 @@ private func numericAxis(_ axis: any AXDataAxisDescriptor) throws -> AXNumericDa
     try #require(axis as? AXNumericDataAxisDescriptor)
 }
 
-private func pointsMatch(
-    _ actual: [AXDataPoint],
-    _ expected: [AXDataPoint]
-) -> Bool {
-    actual == expected
+// AXDataPointValue.number is NS_REFINED_FOR_SWIFT, so Swift sees it as __number.
+private func xValue(_ point: AXDataPoint) -> Double {
+    point.xValue.__number
+}
+
+private func yValue(_ point: AXDataPoint) -> Double? {
+    point.yValue?.__number
 }
 
 @MainActor
@@ -76,16 +78,15 @@ struct MonthlySpendingChartDescriptorTests {
 
         #expect(chart.series[0].dataPoints.count == 15)
         #expect(chart.series[1].dataPoints.count == 31)
-        #expect(pointsMatch(
-            chart.series[0].dataPoints,
-            (1...15).map { AXDataPoint(x: Double($0), y: Double($0 * 10), label: "Dec \($0)") }
-        ))
-        #expect(pointsMatch(
-            chart.series[1].dataPoints,
-            (1...31).map { AXDataPoint(x: Double($0), y: Double($0 * 8), label: "Nov \($0)") }
-        ))
+        #expect(chart.series[0].dataPoints.map(xValue) == (1...15).map(Double.init))
+        #expect(chart.series[1].dataPoints.map(xValue) == (1...31).map(Double.init))
+        #expect(chart.series[0].dataPoints.map(yValue) == (1...15).map { Double($0 * 10) })
+        #expect(chart.series[1].dataPoints.map(yValue) == (1...31).map { Double($0 * 8) })
         #expect(chart.series[0].dataPoints.last?.label == "Dec 15")
         #expect(chart.series[1].dataPoints.last?.label == "Nov 31")
+        let lastCurrent = try #require(chart.series[0].dataPoints.last)
+        #expect(yValue(lastCurrent) == 150)
+        #expect(yValue(chart.series[1].dataPoints[14]) == 120)
 
         let summary = try #require(chart.summary)
         #expect(!summary.isEmpty)
@@ -109,8 +110,14 @@ struct MonthlySpendingChartDescriptorTests {
 
         #expect(chart.series[0].dataPoints.count == 30)
         #expect(chart.series[1].dataPoints.count == 30)
-        #expect(chart.series[0].dataPoints.first == AXDataPoint(x: 1, y: 12, label: "Dec 1"))
-        #expect(chart.series[1].dataPoints.first == AXDataPoint(x: 1, y: 9, label: "Nov 1"))
+        let firstCurrent = try #require(chart.series[0].dataPoints.first)
+        let firstPrevious = try #require(chart.series[1].dataPoints.first)
+        #expect(xValue(firstCurrent) == 1)
+        #expect(yValue(firstCurrent) == 12)
+        #expect(firstCurrent.label == "Dec 1")
+        #expect(xValue(firstPrevious) == 1)
+        #expect(yValue(firstPrevious) == 9)
+        #expect(firstPrevious.label == "Nov 1")
         #expect(!(chart.summary ?? "").isEmpty)
         #expect(chart.summary?.contains("Dec 30") == true)
     }
@@ -209,14 +216,10 @@ struct MonoAreaChartDescriptorTests {
         #expect(descriptor.accessibilityValueSummary == formatted)
         #expect(chart.summary == formatted)
         #expect(chart.series[0].dataPoints.count == 1)
-        #expect(
-            chart.series[0].dataPoints[0]
-                == AXDataPoint(
-                    x: point.date.timeIntervalSinceReferenceDate,
-                    y: point.doubleValue,
-                    label: point.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
-                )
-        )
+        let only = chart.series[0].dataPoints[0]
+        #expect(xValue(only) == point.date.timeIntervalSinceReferenceDate)
+        #expect(yValue(only) == point.doubleValue)
+        #expect(only.label == point.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)))
 
         let xAxis = try numericAxis(chart.xAxis)
         let yAxis = try #require(chart.yAxis)
@@ -268,15 +271,12 @@ struct MonoAreaChartDescriptorTests {
         #expect(withComparison.series.map(\.name) == ["Spending", "Comparison"])
         #expect(withComparison.series[1].isContinuous)
         #expect(withComparison.series[1].dataPoints.count == 2)
+        let firstComparison = withComparison.series[1].dataPoints[0]
+        #expect(xValue(firstComparison) == comparison[0].date.timeIntervalSinceReferenceDate)
+        #expect(yValue(firstComparison) == 90)
         #expect(
-            withComparison.series[1].dataPoints[0]
-                == AXDataPoint(
-                    x: comparison[0].date.timeIntervalSinceReferenceDate,
-                    y: 90,
-                    label: comparison[0].date.formatted(
-                        Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale)
-                    )
-                )
+            firstComparison.label
+                == comparison[0].date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(locale))
         )
 
         let xAxis = try numericAxis(withComparison.xAxis)
