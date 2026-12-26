@@ -116,5 +116,6 @@ struct MonthlySpendingChart: View {
             }
         }
         .accessibilityAction(named: "Show today's spending") { selectedDay = nil }
+        .accessibilityChartDescriptor(MonthlySpendingChartDescriptor(days: days, metric: metric))
     }
 }

@@ -61,6 +61,12 @@ struct MonoAreaChart: View {
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .accessibilityLabel(accessibilityTitle)
+        .accessibilityValue(descriptor.accessibilityValueSummary)
+        .accessibilityChartDescriptor(descriptor)
+    }
+
+    private var descriptor: MonoAreaChartDescriptor {
+        MonoAreaChartDescriptor(points: points, comparison: comparison, title: accessibilityTitle)
     }
 }
 
