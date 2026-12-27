@@ -31,7 +31,8 @@ final class ConnectionController {
     private(set) var hasWalletConnection = false
     var hasAnyConnection: Bool { isConnected || hasPlaidItems || hasWalletConnection }
 
-    @ObservationIgnored private var didBootstrap = false
+    /// Launch and App Intents can both ask for the first load; later callers wait for the same run.
+    @ObservationIgnored private var bootstrapTask: Task<Void, Never>?
     @ObservationIgnored var onDataChanged: (@MainActor () async -> Void)?
     @ObservationIgnored private let plaidItemsPresent: (@Sendable () async -> Bool)?
     @ObservationIgnored private let credentials: any SimpleFINCredentialStore
@@ -63,9 +64,16 @@ final class ConnectionController {
     }
 
     /// Runs once at launch, before the first sync: seeds categories, picks the data source, loads it.
+    /// Every caller returns only after the data source has been chosen and loaded, so Siri and Shortcuts never read
+    /// a store the launch is still preparing. Never starts a network sync.
     func bootstrap() async {
-        guard !didBootstrap else { return }
-        didBootstrap = true
+        if let bootstrapTask { return await bootstrapTask.value }
+        let task = Task { await performBootstrap() }
+        bootstrapTask = task
+        await task.value
+    }
+
+    private func performBootstrap() async {
         try? await dataStore.seedCategoriesIfNeeded()
         try? await dataStore.backfillProviderFields()
         isConnected = credentials.hasAccessURL

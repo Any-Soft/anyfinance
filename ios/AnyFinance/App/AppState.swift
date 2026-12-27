@@ -119,6 +119,36 @@ final class AppState {
         }
     }
 
+    /// Global search takes its starting text once, so a query handed over by Siri or Shortcuts never keeps
+    /// filtering the Transactions list after the sheet closes.
+    func consumeSearchText() -> String {
+        let text = searchText
+        searchText = ""
+        return text
+    }
+
+    /// Closes every sheet and alert this state presents, so an App Intent can show the page it was asked for.
+    /// Returns whether anything was showing: a new sheet must wait for that dismissal to finish.
+    @discardableResult
+    func dismissPresentations() -> Bool {
+        let wasPresenting = isTransactionFilterPresented || isSettingsPresented || isSearchPresented || isHelpPresented
+            || isManagingGroups || selectedTransactionID != nil || accountSettingsID != nil
+            || transactionTagEditorID != nil || tagEditor != nil || groupEditor != nil
+        isTransactionFilterPresented = false
+        savedFilterEditorID = nil
+        isSettingsPresented = false
+        isSearchPresented = false
+        isHelpPresented = false
+        isManagingGroups = false
+        selectedTransactionID = nil
+        pendingSearchTransactionID = nil
+        accountSettingsID = nil
+        transactionTagEditorID = nil
+        tagEditor = nil
+        groupEditor = nil
+        return wasPresenting
+    }
+
     func completeSearchDismissal() {
         guard let id = pendingSearchTransactionID else { return }
         pendingSearchTransactionID = nil

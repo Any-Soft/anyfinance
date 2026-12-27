@@ -12,6 +12,10 @@ struct RootView: View {
     @Environment(PlaidController.self) private var plaid
     @Environment(CategorizationController.self) private var categorization
     @Environment(WalletController.self) private var wallet
+    /// Siri and Shortcuts. Absent in previews and snapshot tests.
+    @Environment(AppIntentServices.self) private var intents: AppIntentServices?
+    /// Demo routing and the debug start page run first; a route from an App Intent is applied after them.
+    @State private var didRouteLaunch = false
 
     /// Runs before anything else (demo mode seeds its fake Plaid state here).
     var prepare: (@MainActor () async -> Void)?
@@ -43,12 +47,14 @@ struct RootView: View {
             // Launch: pick the data source and load it, then sync if connected (the sync service itself
             // skips when not connected, rate-limited, or recently synced). Stable identity across fold/unfold.
             .task {
+                intents?.attach(recurring: models.recurring)
                 await connection.bootstrap()
                 await prepare?()
                 await plaid.load()
                 if DemoMode.isEnabled {
                     // Demo: fictional data only. No sync, no network.
                     DemoMode.route(appState, store: store)
+                    finishLaunchRouting()
                     return
                 }
                 #if DEBUG
@@ -58,6 +64,7 @@ struct RootView: View {
                     appState.select(destination)
                 }
                 #endif
+                finishLaunchRouting()
                 await wallet.load()
                 // Finish only queued new imports; migrated historical rows are never automatically backfilled.
                 if store.dataSource == .synced { Task { await categorization.afterSync() } }
@@ -73,6 +80,26 @@ struct RootView: View {
                     }
                 }
             }
+            .onChange(of: intents?.router.requestCount) { _, _ in applyIntentRoute(launchRouted: didRouteLaunch) }
+    }
+
+    private func finishLaunchRouting() {
+        didRouteLaunch = true
+        applyIntentRoute(launchRouted: true)
+    }
+
+    /// Follows a route from Siri or Shortcuts through `AppState`, so both shells show it. The decisions are in
+    /// `AppIntentRoute` and `AppIntentRouter`; this only applies them.
+    private func applyIntentRoute(launchRouted: Bool) {
+        guard let route = intents?.router.take(afterLaunchRouting: launchRouted) else { return }
+        let closedRecurringSheet = models.recurring.dismissPresentations()
+        let closedSheet = route.prepare(appState)
+        guard route.presentsSearch else { return }
+        Task {
+            // Never two root sheets at once: let the one that was showing finish dismissing.
+            if closedSheet || closedRecurringSheet { try? await Task.sleep(for: AppIntentRoute.sheetHandoff) }
+            route.present(appState)
+        }
     }
 }
 
