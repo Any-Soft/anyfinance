@@ -79,7 +79,7 @@ struct GlobalSearchSheet: View {
             }
         }
         .onAppear {
-            query = appState.searchText
+            query = appState.consumeSearchText()
             searchIsActive = true
         }
     }

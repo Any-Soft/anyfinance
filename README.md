@@ -40,6 +40,7 @@ AnyFinance 1.0 is currently in App Store Review. You can try it now through the 
 - **Tags and tag groups.** A transaction can carry several tags. Tags have an emoji and a color and can sit in a group. Month trends and comparisons are on the Dashboard and Tags pages.
 - **Rules.** Match an account or card, a title, or both, then set tags, the transaction type, or both. Rules are ordered, and the first match wins. Manual choices are protected.
 - **Recurring.** Track repeating bills from posted expenses, with a monthly calendar and estimates.
+- **Siri and Shortcuts.** Ask for this month's spending or upcoming recurring expenses, open a page, or search transactions.
 - **On-device AI tagging.** Optional tag suggestions for new imports through Apple Foundation Models. Nothing leaves the device, and the model can only pick from your existing tags. The app does not learn merchant preferences on its own; repeated tagging is done with explicit rules.
 - **SimpleFIN Bridge.** Read-only sync with your own [SimpleFIN Bridge](https://bridge.simplefin.org/) subscription.
 - **Plaid (optional).** Bring your own Plaid keys. Transactions and balances only.
@@ -286,6 +287,17 @@ Open **Recurring** to see what is left to pay, what has posted and the expected 
 - **Edit or stop tracking** in the payment sheet. This only affects AnyFinance. It does not schedule, change or cancel real payments.
 
 Recurring uses on-device transaction history. Forecasts and unconfirmed suggestions never affect Dashboard or Tags.
+
+### Siri and Shortcuts
+
+AnyFinance adds four shortcuts to Siri, Spotlight, the Shortcuts app and the Action button. No setup is needed, and the answers are computed on the device.
+
+- **Spending This Month:** "How much have I spent this month in AnyFinance". You hear the month-to-date total and how it compares with the same point last month. Transfers, income, hidden accounts and tags left out of spending are not counted.
+- **Upcoming Recurring:** "What bills are coming up in AnyFinance". You hear the next payments from the schedules you track in Recurring.
+- **Open Page:** "Open Transactions in AnyFinance", or Dashboard, Tags, Recurring or Accounts.
+- **Search Transactions:** "Search transactions in AnyFinance". Siri asks what to look for, then opens Search with the results.
+
+Until an account is connected, every answer starts by saying that it describes the built-in sample data.
 
 ### Removing data
 

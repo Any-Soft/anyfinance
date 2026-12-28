@@ -25,7 +25,7 @@ struct FeatureModels {
         accounts = AccountsViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
         tags = TagsViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
         recurring = RecurringViewModel(
-            store: store, defaults: DemoMode.isEnabled ? nil : .standard, calendar: calendar, now: now
+            store: store, defaults: RecurringViewModel.savedPreferences, calendar: calendar, now: now
         )
         search = SearchViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
     }

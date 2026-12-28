@@ -53,6 +53,9 @@ final class RecurringViewModel {
         }
     }
 
+    /// Where saved schedules live: local defaults, or memory only in demo mode. Shared with App Intents.
+    static var savedPreferences: UserDefaults? { DemoMode.isEnabled ? nil : .standard }
+
     var accounts: [Account] { store.accounts }
     var currentAccount: AccountID? {
         selectedAccount.flatMap { id in accounts.contains { $0.id == id } ? id : nil }
@@ -79,6 +82,23 @@ final class RecurringViewModel {
         let series = matches(today: today).series.filter { filter == nil || filter == $0.key.account }
         return RecurringMonth(series: series, month: month, selectedCurrency: selectedCurrency,
                               today: today, calendar: calendar, categories: store.categoryLookup)
+    }
+
+    /// Siri and Shortcuts: the next tracked payments across every account and currency, on this model's clock.
+    /// Independent of the month, currency and account selected on the Recurring page.
+    func upcoming(limit: Int = UpcomingRecurring.defaultLimit) -> UpcomingRecurring {
+        let today = now()
+        return UpcomingRecurring(series: matches(today: today).series, today: today, calendar: calendar, limit: limit)
+    }
+
+    /// Closes the payment, schedule and suggestion sheets. Returns whether one was showing.
+    @discardableResult
+    func dismissPresentations() -> Bool {
+        let wasPresenting = selectedPayment != nil || suggestedEditor != nil || showSuggestions
+        selectedPayment = nil
+        suggestedEditor = nil
+        showSuggestions = false
+        return wasPresenting
     }
 
     /// Only confirmed charges, independent of the selected month, currency or account.
