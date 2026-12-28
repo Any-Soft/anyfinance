@@ -127,13 +127,19 @@ final class AppState {
         return text
     }
 
+    /// A sheet or alert owned by this state covers the page (or Search is closing to hand over to a transaction).
+    /// Keyboard commands wait for it to close.
+    var isPresenting: Bool {
+        isTransactionFilterPresented || isSettingsPresented || isSearchPresented || isHelpPresented
+            || isManagingGroups || selectedTransactionID != nil || pendingSearchTransactionID != nil
+            || accountSettingsID != nil || transactionTagEditorID != nil || tagEditor != nil || groupEditor != nil
+    }
+
     /// Closes every sheet and alert this state presents, so an App Intent can show the page it was asked for.
     /// Returns whether anything was showing: a new sheet must wait for that dismissal to finish.
     @discardableResult
     func dismissPresentations() -> Bool {
-        let wasPresenting = isTransactionFilterPresented || isSettingsPresented || isSearchPresented || isHelpPresented
-            || isManagingGroups || selectedTransactionID != nil || accountSettingsID != nil
-            || transactionTagEditorID != nil || tagEditor != nil || groupEditor != nil
+        let wasPresenting = isPresenting
         isTransactionFilterPresented = false
         savedFilterEditorID = nil
         isSettingsPresented = false

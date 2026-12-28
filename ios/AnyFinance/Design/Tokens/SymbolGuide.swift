@@ -13,6 +13,10 @@ enum AFSymbol {
     static let search = "magnifyingglass"
     static let settings = "gearshape"
     static let sidebar = "sidebar.leading"
+    /// Menu-bar commands only (`Keyboard/`).
+    static let back = "chevron.backward"
+    static let nextPage = "arrow.right"
+    static let previousPage = "arrow.left"
     static let add = "plus"
     static let export = "square.and.arrow.down"
     static let filter = "line.3.horizontal.decrease.circle"

@@ -6,7 +6,7 @@ struct SidebarToggleToolbar: ToolbarContent {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Only the root registers Control-Command-S; a pushed detail sits above the root, and two live copies of one
-    /// shortcut could toggle twice.
+    /// shortcut could toggle twice. For the same reason it is not a menu command (`Keyboard/KeyboardCommand.swift`).
     var hasKeyboardShortcut = false
 
     var body: some ToolbarContent {
@@ -14,7 +14,7 @@ struct SidebarToggleToolbar: ToolbarContent {
             Button(appState.sidebarToggleTitle, systemImage: AFSymbol.sidebar) {
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { appState.toggleSidebar() }
             }
-            .keyboardShortcut(hasKeyboardShortcut ? KeyboardShortcut("s", modifiers: [.control, .command]) : nil)
+            .keyboardShortcut(hasKeyboardShortcut ? KeyboardShortcutSpec.sidebarToggle.keyboardShortcut : nil)
             .accessibilityIdentifier("sidebar-toggle")
         }
     }

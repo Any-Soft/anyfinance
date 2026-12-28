@@ -91,10 +91,13 @@ final class RecurringViewModel {
         return UpcomingRecurring(series: matches(today: today).series, today: today, calendar: calendar, limit: limit)
     }
 
+    /// The payment, schedule or suggestion sheet is showing.
+    var isPresenting: Bool { selectedPayment != nil || suggestedEditor != nil || showSuggestions }
+
     /// Closes the payment, schedule and suggestion sheets. Returns whether one was showing.
     @discardableResult
     func dismissPresentations() -> Bool {
-        let wasPresenting = selectedPayment != nil || suggestedEditor != nil || showSuggestions
+        let wasPresenting = isPresenting
         selectedPayment = nil
         suggestedEditor = nil
         showSuggestions = false
