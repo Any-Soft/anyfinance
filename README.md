@@ -299,6 +299,23 @@ AnyFinance adds four shortcuts to Siri, Spotlight, the Shortcuts app and the Act
 
 Until an account is connected, every answer starts by saying that it describes the built-in sample data.
 
+### Keyboard shortcuts
+
+With a hardware keyboard on iPad, iPhone or iPhone Duo, hold **Command** to see the list. On iPad the same commands are in the menu bar.
+
+| Shortcut | Command | Menu |
+| --- | --- | --- |
+| ⌘1 to ⌘5 | Dashboard, Transactions, Tags, Recurring, Accounts | Go |
+| ⌥⌘→ / ⌥⌘← | Next Page / Previous Page, looping like a swipe | Go |
+| ⌘[ | Back, from an account, tag or No tags detail | Go |
+| ⇧⌘F | Search | Go |
+| ⌘L | Filter Transactions, on Dashboard and Transactions | Go |
+| ⌘R | Sync Now, the same request as pull-to-refresh | View |
+| ⌥⌘, | AnyFinance Settings | AnyFinance |
+| ⌃⌘S | Hide or show the sidebar, at regular width | (toolbar button) |
+
+Opening a page from the keyboard shows its first screen, like choosing it in the sidebar. While a sheet is open (a transaction, Search, Filter, Settings, an editor), only Sync Now is available: close the sheet first, so a shortcut never discards something you were editing. ⌘F and ⌘, are not used because iPadOS keeps them for Find and for the app's page in the Settings app.
+
 ### Removing data
 
 **Settings → About → Storage & reset** clears imports from every provider while keeping connections, tags and rules. To remove one provider, use its disconnect controls.

@@ -41,6 +41,8 @@ struct RootView: View {
         AdaptiveShell()
             .environment(appState)
             .featureModels(models)
+            // Menu-bar commands and keyboard shortcuts act on this scene while it is focused.
+            .keyboardCommandScene(appState: appState, recurring: models.recurring, sync: sync)
             // System controls (links, toolbar buttons) stay monochrome.
             .tint(AFColor.inkPrimary)
             .background(AFColor.bgCanvas)

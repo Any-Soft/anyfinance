@@ -28,6 +28,8 @@ struct AnyFinanceApp: App {
                 .appEnvironment(environment)
                 .environment(intents)
         }
+        // iPad menu bar and hardware-keyboard shortcuts; they act on the focused scene (`Keyboard/`).
+        .commands { KeyboardCommands() }
         // Registers the BGAppRefreshTask handler. Scheduling happens in RootView and after each run.
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) {
             await BackgroundRefresh.run(syncService, categorize: backgroundCategorization)

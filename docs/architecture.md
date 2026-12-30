@@ -11,6 +11,7 @@ Data/            FinanceRepository (protocol) -> MockFinanceRepository (demo) | 
 Services/        SimpleFIN/ (claim, client, parser, rate limiter, Keychain) ; Plaid/ ; Wallet/ ; SyncService ; ConnectionController
 Design/          Tokens/ (AFColor, AFFont, AFSpace, AFRadius, AFLayout, TagColor, AFSymbol) ; Components/
 Features/        Dashboard  Transactions  Tags  Recurring  Accounts  Search  Settings  Shell  Shared
+Keyboard/        KeyboardCommand (pure: commands, key mapping, resolver, effects) ; KeyboardCommands (menus, focused scene)
 App/             AnyFinanceApp, AppEnvironment (composition root), AppState, FeatureModels, DemoMode
 ```
 
@@ -146,6 +147,35 @@ Debug demo mode `-ForcedSizeClass` injects the class into the environment).
   iPad retains all orientations. Layout continues to use size classes rather than device orientation.
 - Use system `NavigationStack`, `NavigationSplitView` and `.toolbar` (every item has a title *and* an SF Symbol).
   Size from the view (`onGeometryChange`) and the size class; handle safe-area insets per edge.
+
+## Keyboard commands (`Keyboard/`)
+
+Hardware-keyboard shortcuts and the iPad menu bar use the same `AppState` API as taps, so both shells, a fold and the
+hidden sidebar follow them. Nothing is drawn until a keyboard or the menu bar is used.
+
+- `KeyboardCommand.swift` is pure (no SwiftUI). `KeyboardCommand` lists the commands with their titles, symbols and
+  `KeyboardShortcutSpec`. `KeyboardCommandResolver.effect(for:in:)` takes a command and a `KeyboardCommandState`
+  (destination, pushed-detail depth, whether a sheet is up) and returns a `KeyboardCommandEffect`, or nil when the
+  command is disabled. `KeyboardCommandEffect.apply(to:)` changes `AppState`. Tests: `KeyboardCommandTests.swift`.
+- `KeyboardCommands.swift` renders them: `.commands { KeyboardCommands() }` on the `WindowGroup` adds a **Go** menu,
+  Sync Now in the View menu and AnyFinance Settings below the system's Settings item. `RootView` attaches
+  `keyboardCommandScene`, which publishes the scene's state and handler with `focusedSceneValue`. Commands therefore
+  act on the focused window, and all are disabled when no scene is focused. The handler resolves again against live
+  state before applying.
+- **Mapping:** ⌘1 to ⌘5 open the pages; ⌥⌘→ / ⌥⌘← page forward and back through the `PageCycle` loop; ⌘[ pops one
+  detail; ⇧⌘F Search; ⌘L Filter Transactions (Dashboard and Transactions, root only, where the Filter button is);
+  ⌘R Sync Now (`SyncController.requestSync()`, the manual request `.refreshable` makes); ⌥⌘, Settings.
+- **System keys are off limits.** iPadOS keeps its own menu item and disables an app command with the same shortcut,
+  so no command may use a key in `KeyboardShortcutSpec.systemReserved` (⌘F Find, ⌘, the Settings app, ⌘W, ⌘N, text
+  alignment's ⌘{ and ⌘}, and so on). A test enforces it, and that no two commands share a shortcut.
+- **Control-Command-S stays on the toolbar button** (`SidebarToggleToolbar`, root only), which exists only at regular
+  width. It is not a menu command: one shortcut registered twice could toggle twice.
+- **Sheets are modal.** While `AppState.isPresenting` or `RecurringViewModel.isPresenting` is true, every command
+  except Sync Now is disabled. A sheet may hold a draft (rule, filter, note, Splitwise split) or a Plaid Link session,
+  and unlike an App Intent route a key press should not discard it. It also means a command can never present a
+  second root sheet. Sync Now never navigates, so it stays available.
+- A page change from the keyboard is a sidebar tap: `select` plus an empty `navigationPath`, inside the sidebar's
+  0.25-second smooth animation, or none with Reduce Motion.
 
 ## Design system (`Design/`)
 

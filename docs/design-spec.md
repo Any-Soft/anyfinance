@@ -133,7 +133,7 @@ Transactions:
 - Search opens from a native `.bottomBar` magnifying-glass action in the content navigation stack. No sidebar search field.
 - Every regular destination uses the same measured sidebar/content shell and shared navigation stack.
 - Tapping an account in MY ACCOUNTS opens it in Accounts. Tapping a transaction on Dashboard presents a bottom sheet; dismissing it returns to Dashboard.
-- Connected keyboard shortcuts are a later nicety.
+- A connected keyboard gets menu-bar commands and shortcuts for the same navigation (README, "Keyboard shortcuts"; `docs/architecture.md`, "Keyboard commands"). They add no visible UI.
 
 ### Fold, book pose, and Split View
 
