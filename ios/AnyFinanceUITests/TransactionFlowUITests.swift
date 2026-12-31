@@ -75,7 +75,12 @@ final class TransactionFlowUITests: XCTestCase {
         app.launch()
         let tags = app.buttons.matching(identifier: "Edit tags for Blue Bottle Coffee")
         XCTAssertTrue(tags.firstMatch.waitForExistence(timeout: 5))
-        try XCTUnwrap(tags.allElementsBoundByIndex.first(where: \.isHittable)).tap()
+        let tagButton = try XCTUnwrap(tags.allElementsBoundByIndex.first(where: \.isHittable))
+        // Index-bound elements can resolve to another row once this one loses its button.
+        let editedTags = app.buttons.matching(identifier: tagButton.identifier).firstMatch
+        XCTAssertTrue(tagButton.identifier.hasPrefix("transaction-tags-"), tagButton.identifier)
+        let rowID = tagButton.identifier.replacingOccurrences(of: "transaction-tags-", with: "transaction-row-")
+        tagButton.tap()
         XCTAssertTrue(app.buttons["apply-tags"].waitForExistence(timeout: 3))
         for button in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "pick-tag-")).allElementsBoundByIndex {
             XCTAssertTrue(button.isHittable, button.label)
@@ -84,12 +89,25 @@ final class TransactionFlowUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Food & drink"].isHittable)
         app.buttons["pick-no-tags"].tap()
         app.buttons["apply-tags"].tap()
+        XCTAssertTrue(app.buttons["apply-tags"].waitForNonExistence(timeout: 3))
         XCTAssertFalse(app.staticTexts["Original description"].exists)
-        let tagButton = try XCTUnwrap(tags.allElementsBoundByIndex.first(where: \.isHittable))
-        XCTAssertEqual(tagButton.value as? String, "No tags")
-        let coffee = try XCTUnwrap(app.staticTexts.matching(identifier: "Blue Bottle Coffee").allElementsBoundByIndex.first(where: \.isHittable))
+        // Untagged rows show no pill or tag button.
+        XCTAssertTrue(editedTags.waitForNonExistence(timeout: 3), app.debugDescription)
+        // The same transaction, not another Blue Bottle Coffee row. Other pages can hold a copy of it offscreen.
+        let coffee = try XCTUnwrap(app.descendants(matching: .any).matching(identifier: rowID)
+            .staticTexts.matching(identifier: "Blue Bottle Coffee").allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
         let groceries = try XCTUnwrap(app.staticTexts.matching(identifier: "Whole Foods Market").allElementsBoundByIndex.first(where: \.isHittable))
         XCTAssertEqual(coffee.frame.height, groceries.frame.height, accuracy: 0.5)
+        coffee.tap()
+        let detailTags = app.buttons["detail-edit-tags"]
+        XCTAssertTrue(detailTags.waitForExistence(timeout: 3))
+        XCTAssertEqual(detailTags.label, "Add tags")
+        detailTags.tap()
+        XCTAssertTrue(app.buttons["pick-no-tags"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["pick-no-tags"].isSelected)
+        app.buttons["close-tag-picker"].tap()
+        app.buttons["close-transaction"].tap()
+        XCTAssertTrue(app.buttons["close-transaction"].waitForNonExistence(timeout: 3))
         app.buttons["Filter"].tap()
         XCTAssertFalse(app.buttons["Unreviewed"].exists)
         app.buttons["filter-status"].tap()

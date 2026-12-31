@@ -5,6 +5,7 @@ import SwiftUI
 ///   -DemoMode                      in-memory, offline, built-in fictional data; no Keychain, no network, no sync
 ///   -ForcedSizeClass compact|regular   overrides the horizontal size class (fallback when the Duo fold pose can't be set)
 ///   -DemoScreen <name>             dashboard | transactions | transaction-detail | accounts | accounts-net-worth | tags | recurring | settings
+///   -DemoOlderTransaction          adds one transaction two months back (UI test only)
 ///
 /// The whole thing is compiled out of release builds (`#if DEBUG`), so a normal launch can never enter it.
 /// Nothing here is real: institutions are fictional, and the "configured" Plaid credentials are obviously fake
@@ -30,10 +31,14 @@ enum DemoMode {
     }
 
     static var screen: String? { isEnabled ? value(after: "-DemoScreen") : nil }
+
+    /// The usual data spans 58 days, which some dates (such as December 31) fit into two calendar months.
+    static var includesOlderTransaction: Bool { isEnabled && arguments.contains("-DemoOlderTransaction") }
     #else
     static var isEnabled: Bool { false }
     static var forcedSizeClass: UserInterfaceSizeClass? { nil }
     static var screen: String? { nil }
+    static var includesOlderTransaction: Bool { false }
     #endif
 
     /// Navigates to the requested screen once demo data has loaded.
@@ -88,7 +93,8 @@ extension AppEnvironment {
             logStorage: InMemoryRequestLogStorage(), plaidStorage: plaidStorage, plaidSettings: settings,
             categorizer: UnavailableCategorizer(note: "AI tagging is disabled in demo mode. Run AnyFinance normally on a compatible device to suggest tags for your synced transactions."),
             splitwiseStore: splitwiseStore, splitwiseClient: { _ in FakeSplitwiseClient() },
-            demoRepository: MockFinanceRepository(now: now, calendar: calendar)
+            demoRepository: MockFinanceRepository(now: now, calendar: calendar,
+                                                  includesOlderTransaction: DemoMode.includesOlderTransaction)
         )
     }
 

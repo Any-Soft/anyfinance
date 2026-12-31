@@ -6,7 +6,8 @@ final class RegularNavigationUITests: XCTestCase {
     func testComparisonMonthFollowsDashboardIntoTagCharts() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-DemoMode"]
+        // Guarantees data two months back, whatever today's date is.
+        app.launchArguments = ["-DemoMode", "-DemoOlderTransaction"]
         app.launch()
         let sidebar = app.scrollViews["regular-sidebar"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
@@ -15,7 +16,13 @@ final class RegularNavigationUITests: XCTestCase {
         if app.frame.height > app.frame.width {
             let brand = app.staticTexts["sidebar-brand"]
             XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
-            XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
+            let pageTitle = app.staticTexts["content-page-title"]
+            if pageTitle.exists {
+                // Vertical bars put Filter beside the content; the brand aligns with the pinned heading.
+                XCTAssertEqual(brand.frame.minY, pageTitle.frame.minY, accuracy: 2)
+            } else {
+                XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
+            }
             XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
             XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
         }
@@ -29,10 +36,6 @@ final class RegularNavigationUITests: XCTestCase {
         let now = Date()
         let start = try XCTUnwrap(calendar.dateInterval(of: .month, for: now)?.start)
         let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -2, to: start))
-        let oldestDemoDate = try XCTUnwrap(calendar.date(byAdding: .day, value: -58, to: now))
-        let previous = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: start))
-        try XCTSkipIf(oldestDemoDate >= previous,
-                      "Demo history only reaches the previous month today.")
         let formatter = DateFormatter()
         formatter.setLocalizedDateFormatFromTemplate(calendar.isDate(earlier, equalTo: now, toGranularity: .year) ? "MMMM" : "yMMMM")
         let name = formatter.string(from: earlier)

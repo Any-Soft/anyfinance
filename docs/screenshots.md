@@ -17,6 +17,7 @@ build cannot enter it):
 | `-DemoMode` | In-memory SwiftData, offline HTTP, in-memory secret store. No Keychain, no network, no sync. Shows the built-in fictional data (Harbor Bank, Summit Credit, "Blue Bottle Coffee", "Netflix", ...). Plaid shows as "Configured" with obviously fake placeholder strings and a mock **3 of 20** Items used. |
 | `-ForcedSizeClass compact\|regular` | Overrides the shell's horizontal size class **and** the SwiftUI environment value children read (compact = native paging with a system bottom toolbar, regular = sidebar and content layout). Debug/demo only. |
 | `-DemoScreen <name>` | `dashboard`, `transactions`, `transaction-detail`, `accounts`, `accounts-net-worth`, `tags`, `recurring`, `settings`. `transaction-detail` selects a transaction (regular: list and detail side by side; compact: the pushed detail). `accounts-net-worth` selects Everyday Checking so the regular three columns show the overview (net worth + accounts) and an account detail together. `tags` selects Dining. (CI captures the existing names below; `tags` is for local runs.) |
+| `-DemoOlderTransaction` | Adds one transaction on the first of the month before last. Used only by the comparison-month UI test, so an earlier month is available on every date. |
 
 Run locally: `xcrun simctl launch <udid> ai.anysoft.anyfinance -DemoMode -ForcedSizeClass regular -DemoScreen transaction-detail`
 then `xcrun simctl io <udid> screenshot --display=1 out.png`.

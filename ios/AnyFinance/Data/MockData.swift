@@ -16,10 +16,12 @@ enum MockData {
         var splitwiseLinks: [SplitwiseLink] = []
     }
 
-    static func snapshot(now: Date = .now, calendar: Calendar = .current) -> Snapshot {
+    static func snapshot(now: Date = .now, calendar: Calendar = .current,
+                         includesOlderTransaction: Bool = false) -> Snapshot {
         let categories = makeDemoCategories()
         let accounts = makeAccounts(now: now)
-        let transactions = makeTransactions(now: now, calendar: calendar)
+        var transactions = makeTransactions(now: now, calendar: calendar)
+        if includesOlderTransaction { transactions.append(makeOlderTransaction(now: now, calendar: calendar)) }
         let netWorth = accounts.reduce(Decimal.zero) { $0 + $1.balance }
         return Snapshot(
             categories: categories,
@@ -245,6 +247,26 @@ enum MockData {
                 notes: nil
             )
         }
+    }
+
+    /// Noon on the first day of the month before last, so that month is always offered for comparison and its
+    /// total to date is never empty.
+    private static func makeOlderTransaction(now: Date, calendar: Calendar) -> Transaction {
+        let monthStart = calendar.dateInterval(of: .month, for: now)?.start ?? now
+        let earlier = calendar.date(byAdding: .month, value: -2, to: monthStart) ?? monthStart
+        return Transaction(
+            simplefinId: "TRN-mock-older",
+            accountID: accountID("orchard"),
+            amount: cents(-3150),
+            currencyCode: "USD",
+            postedDate: calendar.date(byAdding: .hour, value: 12, to: earlier) ?? earlier,
+            isPending: false,
+            merchant: "Corner Bistro",
+            originalDescription: "CORNER BISTRO",
+            tags: [TaggedAssignment(tagID: categoryID("dining"), source: .rule)],
+            kind: .regular,
+            notes: nil
+        )
     }
 
     // MARK: Net-worth history

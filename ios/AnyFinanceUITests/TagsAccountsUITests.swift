@@ -61,7 +61,9 @@ final class TagsAccountsUITests: XCTestCase {
         navigate("accounts", in: app, regular: regular)
         XCTAssertFalse(app.staticTexts["Net worth"].exists)
         XCTAssertFalse(app.buttons["1 week"].exists)
-        XCTAssertTrue(app.staticTexts["Summit Cash Card"].firstMatch.isHittable)
+        // The sidebar and Recurring also display the account name.
+        let account = app.collectionViews["accounts-overview"].staticTexts["Summit Cash Card"].firstMatch
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 4), app.debugDescription)
         navigate("tags", in: app, regular: regular)
         XCTAssertEqual(group.value as? String, "Collapsed")
         if !group.isHittable { app.collectionViews.firstMatch.swipeUp() }
@@ -71,21 +73,25 @@ final class TagsAccountsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch.exists)
     }
 
-    func testAIToggleShowsItsState() {
+    func testAIToggleShowsItsState() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-DemoMode", "-DemoScreen", "settings"]
         app.launch()
+        let settings = app.collectionViews["settings-list"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 10))
+        // The Rules row may not exist until the list scrolls to it.
+        let rules = app.buttons["settings-rules"]
+        for _ in 0..<8 where !rules.isHittable { settings.swipeUp() }
+        XCTAssertTrue(rules.isHittable, app.debugDescription)
+        rules.tap()
+        XCTAssertTrue(app.buttons["new-rule"].waitForExistence(timeout: 3))
         let toggle = app.switches["ai-tagging-toggle"]
-        let list = app.collectionViews.firstMatch
-        for _ in 0..<8 {
-            if toggle.isHittable { break }
-            list.swipeUp()
-        }
+        for _ in 0..<8 where !toggle.isHittable { try visibleList(in: app).swipeUp() }
         XCTAssertTrue(toggle.isHittable, app.debugDescription)
         let adjustment = toggle.frame.midY - app.frame.height * 0.45
         if adjustment > 44 {
-            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let start = try visibleList(in: app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
             start.press(forDuration: 0.05,
                         thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(adjustment, app.frame.height * 0.4))),
                         withVelocity: .slow, thenHoldForDuration: 0)
@@ -125,11 +131,16 @@ final class TagsAccountsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch.exists)
     }
 
+    /// Settings stays in the hierarchy beneath Rules, so use the list on screen.
+    private func visibleList(in app: XCUIApplication) throws -> XCUIElement {
+        try XCTUnwrap(app.collectionViews.allElementsBoundByIndex.last(where: \.isHittable), app.debugDescription)
+    }
+
     private func navigate(_ destination: String, in app: XCUIApplication, regular: Bool) {
         if regular { app.buttons["sidebar-\(destination)"].tap() }
         else {
             // A heading can be offscreen; native paging exposes the adjacent destinations.
-            let pages = ["dashboard", "transactions", "accounts", "tags"]
+            let pages = ["dashboard", "transactions", "tags", "recurring", "accounts"]
             let target = pages.firstIndex(of: destination)!
             let current = pages.firstIndex { app.buttons["page-title-\($0)"].isSelected } ?? 0
             if current < target { for _ in current..<target { app.swipeLeft() } }
