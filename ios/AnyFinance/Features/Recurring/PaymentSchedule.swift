@@ -104,9 +104,8 @@ struct PaymentSchedule: Codable, Equatable, Sendable {
             case .yearly: plausible = 359...372
             }
             guard gaps.allSatisfy(plausible.contains) else { continue }
-            // The largest day preserves month-end schedules through short months.
             let anchor = frequency.interval.unit == .month
-                ? sample.map(\.postedDate).max { calendar.component(.day, from: $0) < calendar.component(.day, from: $1) }
+                ? monthAnchor(for: sample.map(\.postedDate), calendar: calendar)
                 : newest.postedDate
             let rule = Self(frequency: frequency, anchor: anchor ?? newest.postedDate)
             let matches = sample.compactMap { rule.dueDate(matching: $0.postedDate, calendar: calendar) }
@@ -121,5 +120,17 @@ struct PaymentSchedule: Codable, Equatable, Sendable {
             return rule
         }
         return nil
+    }
+
+    /// The largest day preserves month-end schedules through short months. The exception is two payments
+    /// on the 1st and one on a month's last day: that is a bill due on the 1st that once posted early.
+    private static func monthAnchor(for dates: [Date], calendar: Calendar) -> Date? {
+        func day(_ date: Date) -> Int { calendar.component(.day, from: date) }
+        let firsts = dates.filter { day($0) == 1 }
+        let hasMonthEnd = dates.contains { date in
+            calendar.date(byAdding: .day, value: 1, to: date).map(day) == 1
+        }
+        if firsts.count == 2, hasMonthEnd { return firsts.first }
+        return dates.max { day($0) < day($1) }
     }
 }
