@@ -106,7 +106,7 @@ struct PaymentSchedule: Codable, Equatable, Sendable {
             guard gaps.allSatisfy(plausible.contains) else { continue }
             let anchor = frequency.interval.unit == .month
                 ? monthAnchor(for: sample.map(\.postedDate), calendar: calendar)
-                : newest.postedDate
+                : dayAnchor(for: sample.map(\.postedDate), gaps: gaps, step: frequency.interval.step)
             let rule = Self(frequency: frequency, anchor: anchor ?? newest.postedDate)
             let matches = sample.compactMap { rule.dueDate(matching: $0.postedDate, calendar: calendar) }
             guard matches.count == 3, let latest = matches.first else { continue }
@@ -120,6 +120,13 @@ struct PaymentSchedule: Codable, Equatable, Sendable {
             return rule
         }
         return nil
+    }
+
+    /// Two payments exactly one interval apart set the weekly or two-week rhythm. When only the earlier two
+    /// agree, the newest posted early or late and must not move later payments.
+    private static func dayAnchor(for dates: [Date], gaps: [Int], step: Int) -> Date? {
+        guard gaps.count == 2, gaps[1] == step, gaps[0] != step else { return dates.first }
+        return dates[1]
     }
 
     /// The largest day preserves month-end schedules through short months. The exception is two payments

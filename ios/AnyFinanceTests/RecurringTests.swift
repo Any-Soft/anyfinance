@@ -251,6 +251,53 @@ struct RecurringTests {
         }
     }
 
+    @Test func newestEarlyOrLatePostingKeepsTheEarlierWeekday() throws {
+        // Two payments exactly one interval apart, then one that posted off schedule by each tolerated amount.
+        for (frequency, step, offsets) in [(PaymentSchedule.Frequency.weekly, 7, [-1, 1]),
+                                           (.biweekly, 14, [-2, -1, 1, 2])] {
+            let first = F.date(2026, 6, 5)
+            func day(_ offset: Int) throws -> Date {
+                try #require(calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: first)))
+            }
+            for offset in offsets {
+                let posted = [try day(2 * step + offset), try day(step), first]
+                let charges = posted.enumerated().map { F.tx("pass\($0)", $1, dollars: -100, merchant: "Pass") }
+                let found = try #require(PaymentSchedule.suggest(charges, today: posted[0], calendar: calendar))
+                #expect(found.frequency == frequency)
+                for (index, date) in posted.enumerated() {
+                    #expect(found.dueDate(matching: date, calendar: calendar) == (try day((2 - index) * step)))
+                }
+                let ahead = DateInterval(start: try day(2 * step + 1), end: try day(5 * step))
+                #expect(found.dates(in: ahead, calendar: calendar) == [try day(3 * step), try day(4 * step)])
+                // Stale one day after the next payment's tolerance ends.
+                let limit = 3 * step + frequency.tolerance
+                #expect(PaymentSchedule.suggest(charges, today: try day(limit), calendar: calendar) != nil)
+                #expect(PaymentSchedule.suggest(charges, today: try day(limit + 1), calendar: calendar) == nil)
+            }
+            let outside = [try day(2 * step + frequency.tolerance + 1), try day(step), first].enumerated().map {
+                F.tx("outside\($0)", $1, dollars: -100, merchant: "Pass")
+            }
+            #expect(PaymentSchedule.suggest(outside, today: outside[0].postedDate, calendar: calendar) == nil)
+        }
+    }
+
+    @Test func newestPostingStaysTheAnchorUnlessTheEarlierTwoAgree() throws {
+        // Newest first. The newest agrees with one earlier payment or with neither.
+        let cases: [(frequency: PaymentSchedule.Frequency, posted: [Date])] = [
+            (.weekly, [F.date(2026, 6, 19), F.date(2026, 6, 12), F.date(2026, 6, 5)]),
+            (.weekly, [F.date(2026, 6, 19), F.date(2026, 6, 13), F.date(2026, 6, 5)]),
+            (.weekly, [F.date(2026, 6, 19), F.date(2026, 6, 12), F.date(2026, 6, 6)]),
+            (.biweekly, [F.date(2026, 7, 3), F.date(2026, 6, 21), F.date(2026, 6, 5)]),
+            (.biweekly, [F.date(2026, 7, 3), F.date(2026, 6, 19), F.date(2026, 6, 3)]),
+            (.biweekly, [F.date(2026, 7, 3), F.date(2026, 6, 20), F.date(2026, 6, 4)])
+        ]
+        for item in cases {
+            let charges = item.posted.enumerated().map { F.tx("pass\($0)", $1, dollars: -100, merchant: "Pass") }
+            let found = try #require(PaymentSchedule.suggest(charges, today: item.posted[0], calendar: calendar))
+            #expect(found == PaymentSchedule(frequency: item.frequency, anchor: item.posted[0]))
+        }
+    }
+
     @Test func weeklyShowsEveryOccurrenceAndNoDuplicateForecast() throws {
         let charge = F.tx("nov", F.date(2026, 11, 1), dollars: -25, merchant: "Gym")
         let vm = model([charge])
