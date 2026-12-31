@@ -204,3 +204,16 @@ Transaction sheets have a native destructive Delete transaction action with conf
 ### Keyboard commands
 
 Menu-bar commands and hardware-keyboard shortcuts live in `ios/AnyFinance/Keyboard/` (`docs/architecture.md`, "Keyboard commands"; mapping in the README). Keep the decisions in the pure `KeyboardCommand.swift` (command, key, resolver, effect) with tests in `KeyboardCommandTests.swift`; the `Commands` and the focused-scene modifier only render and apply them through `AppState`. Never give a command a shortcut the system menus use (`KeyboardShortcutSpec.systemReserved`: Command-F, Command-comma and the rest), because iPadOS disables the app's duplicate. Control-Command-S stays on the root sidebar toolbar button only, never also a menu command. While a sheet or alert is presented, every command except Sync Now is disabled; do not dismiss sheets from a shortcut. Commands add no visible UI, so snapshots do not change.
+
+## Paper-first UI workflow
+
+Any UI change — new screen, sheet, layout tweak, navigation change, or visual polish — follows this order without exception:
+
+1. **Design in Paper first.** Update the shared AnyFinance Paper file before writing SwiftUI code:
+   - Paper file: `https://app.paper.design/file/01MB6ZWRYM19HBKRXC1NQ0E72C`
+   - Pages: `iPhone` (402×874), `iPhone Duo — Folded` (466×678), `iPhone Duo — Unfolded` (669×951 portrait & 951×669 landscape), `iPad` (1032×1376 portrait & 1376×1032 landscape), and `Design System`.
+   - Every affected screen or sheet must be designed across **all** applicable device variants: regular iPhone, iPhone Duo folded (portrait), iPhone Duo unfolded (portrait and landscape), and iPad (portrait and landscape).
+2. **Cross-model design review.** Have the Paper design reviewed by a **different model** from the one that will build the SwiftUI change (for example, if Claude Code builds the change, Codex or another OpenAI model reviews the Paper screenshots and artboards; if an OpenAI model builds it, Claude reviews). Resolve every review finding in Paper before coding.
+3. **Build in SwiftUI.** Implement the approved Paper design, keeping the warm bone-white black-and-white visual system (color only on tags and the spending delta).
+4. **Verify against Paper before merging.** Capture simulator screenshots across the full 6-variant device matrix (iPhone, iPhone Duo folded, iPhone Duo unfolded portrait & landscape, iPad portrait & landscape) and run the snapshot test suite (`AppSnapshotTests`). Confirm every built screen matches its Paper artboard before merging.
+5. **Keep Paper as the source of truth.** Whenever any UI changes, update the AnyFinance Paper file in the same change cycle so Paper never drifts behind `main`.

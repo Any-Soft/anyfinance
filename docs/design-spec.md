@@ -488,3 +488,24 @@ On Duo, Filter and the conditional Clear filters action use the native top-trail
 ### Editable transaction type — November 15, 2026
 
 Transaction details have a compact Type menu for Regular, Income and Transfer. The choice saves before updating the display, leaves tags and the signed amount intact, and persists through bank syncs. Transfers display a small text-sized `arrow.left.arrow.right` beside their magnitude in rows, details and rule previews; ordinary inflows retain the `+` sign. VoiceOver announces transferred in/out. Type controls spending eligibility independently of tag exclusions.
+
+---
+
+## Paper Source of Truth & Paper-First UI Workflow
+
+The canonical, editable visual reference for every AnyFinance screen lives in Paper:
+
+- **File:** `https://app.paper.design/file/01MB6ZWRYM19HBKRXC1NQ0E72C`
+- **Pages:**
+  - `iPhone` — Regular iPhone (402×874 pt, horizontal bars)
+  - `iPhone Duo — Folded` — Outer display (466×678 pt, portrait-only, native vertical side bars)
+  - `iPhone Duo — Unfolded` — Inner display, portrait (669×951 pt) and landscape (951×669 pt) side by side
+  - `iPad` — iPad Pro 13-inch, portrait (1032×1376 pt) and landscape (1376×1032 pt) side by side
+  - `Design System` — Color tokens, 8-hue tag palette, and device matrix
+
+**Required workflow for every UI change:**
+1. Design the change in Paper across regular iPhone, iPhone Duo (folded, unfolded portrait, unfolded landscape), and iPad (portrait and landscape).
+2. Review the Paper design with a different model from the one that will implement it, and resolve all findings in Paper.
+3. Build the change in SwiftUI.
+4. Verify the build with simulator screenshots across the full device matrix plus the snapshot tests to confirm it matches Paper before merging.
+5. Keep Paper updated whenever the UI changes so it stays the source of truth.
