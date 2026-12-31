@@ -211,6 +211,46 @@ struct RecurringTests {
         }
     }
 
+    @Test func oneEarlyPostingKeepsPaymentsOnTheFirst() throws {
+        // Newest first, then the due date expected in a later month.
+        let cases: [(frequency: PaymentSchedule.Frequency, posted: [Date], next: Date)] = [
+            (.monthly, [F.date(2026, 3, 1), F.date(2026, 1, 31), F.date(2026, 1, 1)], F.date(2026, 4, 1, 0)),
+            (.monthly, [F.date(2026, 1, 31), F.date(2026, 1, 1), F.date(2025, 12, 1)], F.date(2026, 3, 1, 0)),
+            (.monthly, [F.date(2026, 4, 1), F.date(2026, 3, 1), F.date(2026, 1, 31)], F.date(2026, 5, 1, 0)),
+            (.monthly, [F.date(2026, 4, 1), F.date(2026, 2, 28), F.date(2026, 2, 1)], F.date(2026, 5, 1, 0)),
+            (.monthly, [F.date(2026, 6, 1), F.date(2026, 4, 30), F.date(2026, 4, 1)], F.date(2026, 7, 1, 0)),
+            (.quarterly, [F.date(2026, 7, 1), F.date(2026, 3, 31), F.date(2026, 1, 1)], F.date(2026, 10, 1, 0)),
+            (.yearly, [F.date(2027, 1, 1), F.date(2025, 12, 31), F.date(2025, 1, 1)], F.date(2028, 1, 1, 0))
+        ]
+        for item in cases {
+            let charges = item.posted.enumerated().map { F.tx("rent\($0)", $1, dollars: -100, merchant: "Rent") }
+            let found = try #require(PaymentSchedule.suggest(charges, today: item.posted[0], calendar: calendar))
+            #expect(found.frequency == item.frequency)
+            for date in item.posted {
+                let due = try #require(found.dueDate(matching: date, calendar: calendar))
+                #expect(calendar.component(.day, from: due) == 1)
+            }
+            let month = try #require(calendar.dateInterval(of: .month, for: item.next))
+            #expect(found.dates(in: month, calendar: calendar) == [item.next])
+        }
+    }
+
+    @Test func monthEndPaymentsStayAtMonthEnd() throws {
+        // The second sample's February payment posted a day late, on March 1.
+        for february in [F.date(2026, 2, 28), F.date(2026, 3, 1)] {
+            let charges = [F.date(2026, 3, 31), february, F.date(2026, 1, 31)].enumerated().map {
+                F.tx("loan\($0)", $1, dollars: -100, merchant: "Loan")
+            }
+            let found = try #require(PaymentSchedule.suggest(charges, today: F.date(2026, 3, 31), calendar: calendar))
+            #expect(found.frequency == .monthly)
+            #expect(found.dueDate(matching: february, calendar: calendar) == F.date(2026, 2, 28, 0))
+            for next in [F.date(2026, 4, 30, 0), F.date(2026, 5, 31, 0)] {
+                let month = try #require(calendar.dateInterval(of: .month, for: next))
+                #expect(found.dates(in: month, calendar: calendar) == [next])
+            }
+        }
+    }
+
     @Test func weeklyShowsEveryOccurrenceAndNoDuplicateForecast() throws {
         let charge = F.tx("nov", F.date(2026, 11, 1), dollars: -25, merchant: "Gym")
         let vm = model([charge])
