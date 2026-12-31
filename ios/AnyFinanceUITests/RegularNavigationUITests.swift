@@ -13,19 +13,21 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["monthly-spending-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
-        if app.frame.height > app.frame.width {
-            let brand = app.staticTexts["sidebar-brand"]
-            XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
-            let pageTitle = app.staticTexts["content-page-title"]
-            if pageTitle.exists {
-                // Vertical bars put Filter beside the content; the brand aligns with the pinned heading.
-                XCTAssertEqual(brand.frame.minY, pageTitle.frame.minY, accuracy: 2)
-            } else {
-                XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
-            }
-            XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
-            XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
+        // On Duo the app's frame can stay portrait while its window is landscape, so measure the window.
+        let window = app.windows.containing(.scrollView, identifier: "regular-sidebar").firstMatch
+        let brand = app.staticTexts["sidebar-brand"]
+        XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
+        let pageTitle = app.staticTexts["content-page-title"]
+        if pageTitle.exists {
+            // Vertical bars put Filter beside the content; the brand aligns with the pinned heading.
+            // The heading's frame includes its top padding and minimum height, so its minY is the
+            // header's top edge, not the text's. Compare centers, as with Filter below.
+            XCTAssertEqual(brand.frame.midY, pageTitle.frame.midY, accuracy: 10)
+        } else {
+            XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
         }
+        XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
+        XCTAssertGreaterThanOrEqual(window.frame.maxX - chart.frame.maxX, 15)
         let summary = app.descendants(matching: .any)["spending-summary"]
         let original = summary.value as? String
         let scrubStart = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55))
@@ -41,7 +43,13 @@ final class RegularNavigationUITests: XCTestCase {
         let name = formatter.string(from: earlier)
         let menus = app.buttons.matching(identifier: "spending-comparison-month")
         func menu() throws -> XCUIElement {
-            try XCTUnwrap(menus.allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
+            // Neighboring pages keep their own menus offscreen. Requery on each poll until one settles onscreen.
+            let hittable = NSPredicate { _, _ in
+                MainActor.assumeIsolated { menus.allElementsBoundByIndex.contains(where: \.isHittable) }
+            }
+            let ready = XCTNSPredicateExpectation(predicate: hittable, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 5), .completed, app.debugDescription)
+            return try XCTUnwrap(menus.allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
         }
         try menu().tap()
         let option = app.buttons[name].firstMatch
@@ -50,9 +58,13 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertEqual(try menu().value as? String, name)
         XCTAssertNotEqual(summary.value as? String, original)
         app.buttons["sidebar-tags"].tap()
+        // Wait for the destination page itself, so the previous page's menu cannot satisfy the check.
+        let dining = app.buttons["tag-row-CAT-mock-dining"]
+        XCTAssertTrue(dining.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
         XCTAssertEqual(try menu().value as? String, name)
-        app.buttons["tag-row-CAT-mock-dining"].tap()
+        dining.tap()
         XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
+        XCTAssertTrue(dining.waitForNonExistence(timeout: 3), app.debugDescription)
         XCTAssertEqual(try menu().value as? String, name)
     }
 
