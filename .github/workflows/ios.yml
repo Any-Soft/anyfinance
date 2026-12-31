@@ -41,7 +41,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -341,6 +341,62 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # TEMPORARY VALIDATION OVERLAY: do not merge. Runs every AnyFinanceUITests test once, on a real Duo pose.
+      # Unfolded = RegularNavigationUITests (see its header) plus testTagDisclosureChartsAndAccountLayout, whose folded
+      # paging helper has an outdated page order but whose sidebar path is current. Folded = everything else.
+      # Runs after the screenshots, which expect a folded device. Any failed partition fails the job.
+      - name: Duo UI tests (folded, then unfolded)
+        if: ${{ !cancelled() && steps.dest.outcome == 'success' }}
+        env:
+          DESTINATION: ${{ steps.dest.outputs.destination }}
+          DEST_KIND: ${{ steps.dest.outputs.kind }}
+        run: |
+          set -euo pipefail
+          if [ "$DEST_KIND" != "duo" ]; then
+            echo "::error title=iPhone Duo required::Got '$DEST_KIND'; fold poses cannot be tested."
+            exit 1
+          fi
+          udid="${DESTINATION##*id=}"
+          hinge="$GITHUB_WORKSPACE/scripts/vendor/hinge/hinge"
+
+          # A subshell, so a failure ends only this partition. Usage: partition <name> <open|close> <test filters...>
+          partition() (
+            set -euo pipefail
+            echo "=== $1 ==="
+            xcrun simctl bootstatus "$udid" -b
+            "$hinge" -d "$udid" -t 8 "$2"
+            sleep 3
+            "$hinge" -d "$udid" orient portrait || echo "::warning::$1: portrait orientation not confirmed"
+            "$hinge" -d "$udid" posture || echo "::warning::$1: posture could not be read"
+            # No parallel testing: it would use cloned simulators that do not have this pose.
+            xcodebuild test \
+              -project ios/AnyFinance.xcodeproj \
+              -scheme AnyFinanceDuoUITests \
+              -destination "$DESTINATION" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -resultBundlePath "$RUNNER_TEMP/DuoUI-$1.xcresult" \
+              -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES \
+              "${@:3}" \
+              CODE_SIGNING_ALLOWED=NO \
+              2>&1 | tee "$RUNNER_TEMP/duo-ui-$1.log"
+          )
+
+          regular=AnyFinanceUITests/RegularNavigationUITests
+          sidebar=AnyFinanceUITests/TagsAccountsUITests/testTagDisclosureChartsAndAccountLayout
+          # Plain calls under set +e: `partition ... || x` would turn off errexit inside the subshell.
+          set +e
+          partition folded close "-skip-testing:$regular" "-skip-testing:$sidebar"
+          folded=$?
+          partition unfolded open "-only-testing:$regular" "-only-testing:$sidebar"
+          unfolded=$?
+          set -e
+          echo "Duo UI tests: folded exit=$folded, unfolded exit=$unfolded"
+          if [ "$folded" -ne 0 ] || [ "$unfolded" -ne 0 ]; then
+            echo "::error title=Duo UI tests failed::folded exit=$folded, unfolded exit=$unfolded"
+            exit 1
+          fi
+
       - name: Summary
         if: always()
         env:
@@ -376,5 +432,7 @@ jobs:
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/test.log
             ${{ runner.temp }}/AnyFinance.xcresult
+            ${{ runner.temp }}/duo-ui-*.log
+            ${{ runner.temp }}/DuoUI-*.xcresult
           if-no-files-found: ignore
           retention-days: 14
