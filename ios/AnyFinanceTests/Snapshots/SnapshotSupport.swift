@@ -188,6 +188,13 @@ enum SnapshotScenario: String, CaseIterable, Sendable {
     case transactionsSidebarHidden
     case tags
     case splitwiseSheetRecentPeople
+    /// The transaction sheet over Transactions, presented as a real sheet, with every toolbar action (Close,
+    /// Delete, Create rule, recurring, Splitwise). On the Duo canvases its bars must be horizontal.
+    case transactionDetailSheet
+    /// The Filters sheet over Transactions: Cancel and Apply in the top bar, Reset in the bottom bar.
+    case filterSheet
+    /// Settings, Plaid before it is set up: a pushed Settings page whose row icons must be neutral ink.
+    case plaidSettings
 
     var colorScheme: ColorScheme { self == .dashboardDark ? .dark : .light }
 
@@ -202,6 +209,9 @@ enum SnapshotScenario: String, CaseIterable, Sendable {
         case .transactionsSidebarHidden: "transactionsSidebarHidden"
         case .tags: "tags"
         case .splitwiseSheetRecentPeople: "splitwiseSheetRecentPeople"
+        case .transactionDetailSheet: "transactionDetailSheet"
+        case .filterSheet: "filterSheet"
+        case .plaidSettings: "plaidSettings"
         }
     }
 

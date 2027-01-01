@@ -178,7 +178,11 @@ final class TransactionFilterUITests: XCTestCase {
         XCTAssertTrue(group.isSelected, app.debugDescription)
         app.buttons["apply-filters"].tap()
         app.buttons["Filter"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Groups,")).firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Groups,")).firstMatch.waitForExistence(timeout: 10))
+        let groups = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Groups,")).firstMatch
+        XCTAssertEqual(groups.label, "Groups, 1 selected")
+        groups.tap()
+        center(group, in: app.collectionViews["filter-list"])
         XCTAssertTrue(group.isSelected)
         app.buttons["cancel-filters"].tap()
     }

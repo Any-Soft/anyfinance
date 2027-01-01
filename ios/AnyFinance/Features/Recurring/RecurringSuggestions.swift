@@ -32,6 +32,7 @@ struct RecurringSuggestions: View {
             }
             .sheet(item: $editor) { PaymentScheduleEditor(series: $0) }
         }
+        .afSheetHorizontalBars()
         .presentationDetents([.medium, .large])
         .presentationBackground(AFColor.bgCanvas)
     }

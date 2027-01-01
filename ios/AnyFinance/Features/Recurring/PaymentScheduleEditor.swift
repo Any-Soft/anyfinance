@@ -56,6 +56,7 @@ struct PaymentScheduleEditor: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
         .presentationDetents([.medium, .large])
         .presentationBackground(AFColor.bgCanvas)
     }

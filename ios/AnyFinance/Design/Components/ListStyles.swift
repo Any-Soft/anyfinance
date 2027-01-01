@@ -74,6 +74,13 @@ extension View {
             .contentMargins(.top, 0, for: .scrollContent)
             .scrollContentBackground(.hidden)
             .background(AFColor.bgGrouped)
+            .afMonochromeIcons()
+    }
+
+    /// Row icons stay neutral ink instead of the system's blue list tint (`AFMonochromeIconLabelStyle`).
+    /// Built into `afGroupedList` and `afSettingsList`; apply it directly to any other form-like container.
+    func afMonochromeIcons() -> some View {
+        labelStyle(AFMonochromeIconLabelStyle())
     }
 
     /// For rows that are really free-form content (hero blocks), not tappable rows.
@@ -97,6 +104,26 @@ struct AFPrimaryButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(AFColor.bgInverse, in: RoundedRectangle(cornerRadius: AFRadius.control, style: .continuous))
             .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.3)
+    }
+}
+
+/// Every `Label` icon in a form-like list (Settings and its pushed pages, Help, editors) is neutral ink.
+///
+/// A list tints `Label` icons with the accent color, which is the system blue inside buttons and navigation links.
+/// Color in AnyFinance is reserved for tags and the spending difference, so the icon is drawn in `ink.primary`
+/// (`ink.tertiary` while its control is disabled). Only the icon is restyled: the title keeps what its control
+/// gives it (primary text, the destructive role's red, the disabled dimming), and the enclosing `Button`,
+/// `NavigationLink` or `Toggle` keeps its behavior, pressed state and chevron.
+struct AFMonochromeIconLabelStyle: LabelStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        Label {
+            configuration.title
+        } icon: {
+            configuration.icon
+                .foregroundStyle(isEnabled ? AFColor.inkPrimary : AFColor.inkTertiary)
+        }
     }
 }
 

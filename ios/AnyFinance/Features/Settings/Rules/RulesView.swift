@@ -29,6 +29,8 @@ struct RulesView: View {
                     .accessibilityIdentifier("rule-\(rule.id)")
                     .swipeActions {
                         Button("Delete", systemImage: AFSymbol.delete, role: .destructive) { pendingDelete = rule }
+                            // The list's ink icon style is for rows; on the swipe fill the system keeps its own.
+                            .labelStyle(.iconOnly)
                     }
                     .contextMenu {
                         Button("Edit rule", systemImage: AFSymbol.edit) { editor = RuleEditorTarget(rule: rule) }

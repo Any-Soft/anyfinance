@@ -663,6 +663,30 @@ struct DashboardLayoutTests {
         #expect(DashboardLayout.resolve(isRegular: false, canvasWidth: 2000) == .single)
     }
 
+    // MARK: Clearance above the floating bottom bar
+
+    @Test func contentClearsTheWholeBarRegionWhenTheSystemReservesNothing() {
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 96, systemInset: 0, hasVerticalBars: false) == 96)
+    }
+
+    @Test func clearanceNeverDoubleCountsWhatTheSystemAlreadyReserves() {
+        // Partly reserved: only the missing part is added.
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 96, systemInset: 34, hasVerticalBars: false) == 62)
+        // Fully (or more than) reserved: nothing is added, and never a negative amount.
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 96, systemInset: 96, hasVerticalBars: false) == 0)
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 34, systemInset: 96, hasVerticalBars: false) == 0)
+    }
+
+    @Test func verticalSideBarsKeepTheirExistingBottomSpacing() {
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 96, systemInset: 0, hasVerticalBars: true) == 0)
+    }
+
+    @Test func clearanceIgnoresNonsenseInsets() {
+        // A rubber-banding scroll view can briefly report a negative inset; no bar region means no clearance.
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 96, systemInset: -20, hasVerticalBars: false) == 96)
+        #expect(AFLayout.bottomBarClearance(bottomBarRegion: 0, systemInset: 0, hasVerticalBars: false) == 0)
+    }
+
     @Test func regularUsesTwoColumnsOnlyWhenTheCanvasIsWideEnough() {
         #expect(DashboardLayout.resolve(isRegular: true, canvasWidth: AFLayout.dashboardTwoColumnMinWidth) == .twoColumns)
         #expect(DashboardLayout.resolve(isRegular: true, canvasWidth: AFLayout.dashboardTwoColumnMinWidth - 1) == .single)

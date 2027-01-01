@@ -34,6 +34,7 @@ struct HelpSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { closeButton(dismiss) }
         }
+        .afSheetHorizontalBars()
     }
 
     private func helpRow(_ title: String, systemImage: String, _ text: String) -> some View {

@@ -71,6 +71,7 @@ struct SplitwiseSheet: View {
             }
             .task { await model.load() }
         }
+        .afSheetHorizontalBars()
     }
 
     // MARK: Sections

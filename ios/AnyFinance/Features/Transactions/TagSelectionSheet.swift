@@ -49,6 +49,7 @@ struct TagSelectionSheet: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
         .presentationDetents([.large])
         .presentationBackground(AFColor.bgCanvas)
         .presentationDragIndicator(.visible)

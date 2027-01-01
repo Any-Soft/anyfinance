@@ -223,6 +223,7 @@ struct ProviderConflictSheet: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
     }
 
     private func row(_ provider: String, _ name: String, _ institution: String?, _ mask: String?) -> some View {

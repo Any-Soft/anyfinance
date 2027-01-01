@@ -150,6 +150,7 @@ struct TagEditorSheet: View {
                 if case .edit(let id) = target { Text(viewModel.deleteConfirmation(for: id)) }
             }
         }
+        .afSheetHorizontalBars()
         .onAppear {
             guard !didLoad else { return }
             draft = viewModel.draft(for: target)
@@ -233,6 +234,7 @@ struct ManageGroupsSheet: View {
                 Text("Delete \(viewModel.groupName(id))? Its tags are kept and become ungrouped.")
             }
         }
+        .afSheetHorizontalBars()
     }
 
     private var groupRowHeight: CGFloat {

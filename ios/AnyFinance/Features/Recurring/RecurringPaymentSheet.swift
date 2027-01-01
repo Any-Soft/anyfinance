@@ -54,6 +54,7 @@ struct RecurringPaymentSheet: View {
                 PaymentScheduleEditor(series: series) { dismiss() }
             }
         }
+        .afSheetHorizontalBars()
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .presentationBackground(AFColor.bgCanvas)
         .presentationDragIndicator(.visible)

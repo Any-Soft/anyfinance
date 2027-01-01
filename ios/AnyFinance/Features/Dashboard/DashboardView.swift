@@ -7,9 +7,21 @@ struct DashboardView: View {
     @Environment(DashboardViewModel.self) private var viewModel
     @Environment(SyncController.self) private var sync
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.toolbarVerticalEdge) private var verticalEdge
+    @Environment(\.pageBottomBarRegion) private var bottomBarRegion
 
     /// Measured width of the scrolling canvas (0 until the first layout pass).
     @State private var canvasWidth: CGFloat = 0
+    /// The bottom content inset the list already applies by itself (measured; 0 until the first layout pass).
+    @State private var systemBottomInset: CGFloat = 0
+
+    /// Space after the last section, so it can scroll fully above the floating bottom bar without overscroll.
+    /// 0 next to Duo's vertical side bars and wherever the system already reserves the region.
+    private var bottomClearance: CGFloat {
+        AFLayout.bottomBarClearance(
+            bottomBarRegion: bottomBarRegion, systemInset: systemBottomInset, hasVerticalBars: verticalEdge != nil
+        )
+    }
 
     private var layout: DashboardLayout {
         DashboardLayout.resolve(isRegular: horizontalSizeClass == .regular, canvasWidth: canvasWidth)
@@ -26,9 +38,14 @@ struct DashboardView: View {
         }
         .listStyle(.plain)
         .contentMargins(.top, 0, for: .scrollContent)
+        // The bottom margin stays explicit (0) so the only space after the content is `bottomClearance`, which is
+        // derived from measured insets and therefore cannot double count what the system reserves.
         .contentMargins(.bottom, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { canvasWidth = $0 }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.bottom } action: { _, inset in
+            systemBottomInset = inset
+        }
         .background(AFColor.bgCanvas)
         .refreshable { await sync.requestSync() }
     }
@@ -50,6 +67,8 @@ struct DashboardView: View {
                 TopTagsCard()
             }
         }
+        // Inside the content, not a scroll inset: the measured `systemBottomInset` stays independent of it.
+        .padding(.bottom, bottomClearance)
     }
 }
 
