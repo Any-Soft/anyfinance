@@ -6,13 +6,18 @@ struct MockFinanceRepository: FinanceRepository {
     /// Day arithmetic for the generated dates. Tests pin it with `now` so the data never depends on the machine's
     /// time zone.
     let calendar: Calendar
+    /// Off except in the comparison-month UI test (`-DemoOlderTransaction`).
+    let includesOlderTransaction: Bool
 
-    init(now: Date = .now, calendar: Calendar = .current) {
+    init(now: Date = .now, calendar: Calendar = .current, includesOlderTransaction: Bool = false) {
         self.now = now
         self.calendar = calendar
+        self.includesOlderTransaction = includesOlderTransaction
     }
 
-    private var snapshot: MockData.Snapshot { MockData.snapshot(now: now, calendar: calendar) }
+    private var snapshot: MockData.Snapshot {
+        MockData.snapshot(now: now, calendar: calendar, includesOlderTransaction: includesOlderTransaction)
+    }
 
     func categories() async throws -> [Category] {
         snapshot.categories
