@@ -322,10 +322,11 @@ final class NavigationUITests: XCTestCase {
         app.launch()
         let heading = app.descendants(matching: .any)["spending-summary"]
         XCTAssertTrue(heading.waitForExistence(timeout: 10))
+        XCTAssertTrue(pageIsSelected(app, .dashboard), app.debugDescription)
         let start = heading.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -18, dy: 0)),
                     withVelocity: .slow, thenHoldForDuration: 0.3)
-        XCTAssertTrue(pageIsSelected(app, .dashboard))
+        XCTAssertTrue(pageIsSelected(app, .dashboard), app.debugDescription)
 
         let recent = app.staticTexts["Blue Bottle Coffee"].firstMatch
         if !recent.isHittable { scrollDashboard(app) }
@@ -599,7 +600,8 @@ final class NavigationUITests: XCTestCase {
 
     private func pageIsSelected(_ app: XCUIApplication, _ page: Page) -> Bool {
         let title = app.buttons["page-title-\(page.rawValue)"]
-        return title.waitForExistence(timeout: 3) && title.isSelected
+        // The title can exist before the pager settles its selection.
+        return title.waitForExistence(timeout: 3) && title.wait(for: \.isSelected, toEqual: true, timeout: 3)
     }
 
     private func pageSwipe(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
