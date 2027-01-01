@@ -33,13 +33,9 @@ struct TagsListView: View {
 
             ForEach(overview.sections) { section in
                 Section {
-                    VStack(alignment: .leading, spacing: 0) {
-                        header(section, columns: overview.columns)
-                        SpendingBars(current: section.spent, comparison: section.comparisonSpent, maximum: largestGroup,
-                                     color: AFColor.inkDetail, comparisonOpacity: AFColor.neutralComparisonBarOpacity)
-                    }
-                    .padding(.top, AFSpace.s8)
-                    .afTransactionRow()
+                    header(section, columns: overview.columns, maximum: largestGroup)
+                        .padding(.top, AFSpace.s8)
+                        .afTransactionRow()
                     if !viewModel.isCollapsed(section) {
                         ForEach(section.rows) { row in
                             tagRow(row, columns: overview.columns, maximum: largestTag)
@@ -137,24 +133,31 @@ struct TagsListView: View {
         }
     }
 
-    private func header(_ section: TagSectionModel, columns: TagMonthColumns) -> some View {
+    private func header(_ section: TagSectionModel, columns: TagMonthColumns, maximum: Decimal) -> some View {
         HStack(spacing: AFSpace.s8) {
             Button {
                 withAnimation(reduceMotion ? nil : .snappy) { viewModel.toggleGroup(section) }
             } label: {
-                TagMonthLine(columns: columns, current: section.spent, comparison: section.comparisonSpent,
-                             size: .small, mutesZero: false, showsBars: true) {
-                    HStack(spacing: AFSpace.s8) {
-                        Text(section.title)
-                            .font(AFFont.subhead)
-                            .foregroundStyle(AFColor.inkPrimary)
-                        Image(systemName: AFSymbol.expand)
-                            .font(AFFont.caption)
-                            .foregroundStyle(AFColor.inkSecondary)
-                            .rotationEffect(.degrees(viewModel.isCollapsed(section) ? -90 : 0))
-                            .accessibilityHidden(true)
+                // The bars belong to the label, so the whole row, not just its text line, takes taps and long presses.
+                VStack(alignment: .leading, spacing: 0) {
+                    TagMonthLine(columns: columns, current: section.spent, comparison: section.comparisonSpent,
+                                 size: .small, mutesZero: false, showsBars: true) {
+                        HStack(spacing: AFSpace.s8) {
+                            Text(section.title)
+                                .font(AFFont.subhead)
+                                .foregroundStyle(AFColor.inkPrimary)
+                            Image(systemName: AFSymbol.expand)
+                                .font(AFFont.caption)
+                                .foregroundStyle(AFColor.inkSecondary)
+                                .rotationEffect(.degrees(viewModel.isCollapsed(section) ? -90 : 0))
+                                .accessibilityHidden(true)
+                        }
                     }
+                    SpendingBars(current: section.spent, comparison: section.comparisonSpent, maximum: maximum,
+                                 color: AFColor.inkDetail, comparisonOpacity: AFColor.neutralComparisonBarOpacity)
                 }
+                .frame(minHeight: AFSpace.tagListRowHeight)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(section.title)
