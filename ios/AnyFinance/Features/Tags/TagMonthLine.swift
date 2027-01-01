@@ -8,6 +8,8 @@ struct TagMonthLine<Name: View>: View {
     let comparison: Decimal
     var size: AmountText.Size = .regular
     var mutesZero = true
+    /// Month bars follow the line and share its row height.
+    var showsBars = false
     @ViewBuilder let name: Name
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -29,8 +31,14 @@ struct TagMonthLine<Name: View>: View {
                 }
             }
         }
-        .frame(minHeight: dynamicTypeSize.isAccessibilitySize ? AFSpace.rowMinHeight : AFSpace.tagListRowHeight)
+        .frame(minHeight: minHeight)
         .contentShape(Rectangle())
+    }
+
+    private var minHeight: CGFloat {
+        if dynamicTypeSize.isAccessibilitySize { return AFSpace.rowMinHeight }
+        let hasBars = showsBars && SpendingBars.isVisible(current: current, comparison: comparison)
+        return hasBars ? AFSpace.tagListLabelHeight : AFSpace.tagListRowHeight
     }
 
     private var currentAmount: some View {
@@ -64,7 +72,7 @@ struct TagMonthLine<Name: View>: View {
     }
 }
 
-/// The month headings above the columns. Stacked lines name their own months, so the headings leave with the columns.
+/// The month headings above the columns, each with a swatch of its bar. Stacked lines name their own months, so the headings leave with the columns.
 /// VoiceOver hears the months on every line instead.
 struct TagMonthHeadings: View {
     let columns: TagMonthColumns
@@ -76,9 +84,9 @@ struct TagMonthHeadings: View {
                 TagMonthColumnsLayout(columns: columns) {
                     Color.clear.frame(height: 0)
                 } current: {
-                    heading(columns.currentHeading)
+                    heading(columns.currentHeading, comparisonOpacity: nil)
                 } comparison: {
-                    heading(columns.comparisonHeading)
+                    heading(columns.comparisonHeading, comparisonOpacity: AFColor.neutralComparisonBarOpacity)
                 }
                 Color.clear.frame(height: 0)
             }
@@ -86,8 +94,12 @@ struct TagMonthHeadings: View {
         }
     }
 
-    private func heading(_ title: String) -> some View {
-        CapsHeader(title, ink: AFColor.inkDetail).minimumScaleFactor(0.6)
+    private func heading(_ title: String, comparisonOpacity: Double?) -> some View {
+        HStack(spacing: AFSpace.s4) {
+            SpendingBarMark(color: AFColor.inkDetail, comparisonOpacity: comparisonOpacity)
+                .frame(width: AFSpace.comparisonSwatchWidth)
+            CapsHeader(title, ink: AFColor.inkDetail).minimumScaleFactor(0.6)
+        }
     }
 }
 

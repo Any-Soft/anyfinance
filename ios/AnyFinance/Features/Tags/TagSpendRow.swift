@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Individual tag amounts in two months, over a bar for the current one. Bars share a scale; they are not stacked
+/// Individual tag amounts in two months, over a bar for each. Bars share a scale; they are not stacked
 /// shares (transactions may have multiple tags).
 struct TagSpendRow: View {
     let row: CategorySpendRow
@@ -9,8 +9,10 @@ struct TagSpendRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TagComparisonLine(row: row, columns: columns)
-            SpendingBar(amount: row.amount, maximum: maximum, color: row.color.ink)
+            TagComparisonLine(row: row, columns: columns, showsBars: true)
+            if row.includesInSpending {
+                SpendingBars(current: row.amount, comparison: row.comparisonAmount, maximum: maximum, color: row.color.ink)
+            }
         }
         .contentShape(Rectangle())
     }
@@ -20,11 +22,13 @@ struct TagSpendRow: View {
 struct TagComparisonLine: View {
     let row: CategorySpendRow
     let columns: TagMonthColumns
+    var showsBars = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         if row.includesInSpending {
-            TagMonthLine(columns: columns, current: row.amount, comparison: row.comparisonAmount) { name }
+            TagMonthLine(columns: columns, current: row.amount, comparison: row.comparisonAmount,
+                         showsBars: showsBars) { name }
         } else {
             HStack(spacing: AFSpace.s8) {
                 name

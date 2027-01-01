@@ -73,6 +73,9 @@ enum AFColor {
     static let paceTrack = Color(light: RGBA(hex: 0x000000, alpha: 0.10), dark: RGBA(hex: 0xFFFFFF, alpha: 0.14))
     /// Dotted comparison line (last month's pace).
     static let chartComparison = Color(light: RGBA(hex: 0x000000, alpha: 0.38), dark: RGBA(hex: 0xFFFFFF, alpha: 0.42))
+    /// Strength of the comparison month's bar relative to the current month's, for tag hues and for neutral group ink.
+    static let comparisonBarOpacity = 0.32
+    static let neutralComparisonBarOpacity = 0.45
     /// Dashboard difference accent, matching the user's orange reference.
     static let spendingChange = Color(light: RGBA(hex: 0xFF5000), dark: RGBA(hex: 0xFF7F50))
     static let spendingBelow = Color(light: RGBA(hex: 0x00C805), dark: RGBA(hex: 0x00D64F))

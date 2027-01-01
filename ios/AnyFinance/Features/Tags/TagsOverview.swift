@@ -10,9 +10,10 @@ struct TagsOverview: Hashable, Sendable {
     /// nil when every transaction has a tag.
     let untagged: CategorySpendRow?
 
+    /// The largest amount in either month, so both months' bars share one scale. Tags and groups scale independently.
     /// Relative bar lengths compare individual tags; they never imply additive shares of a whole.
-    var largestTagSpend: Decimal { rows.map(\.amount.magnitude).max() ?? 0 }
-    var largestGroupSpend: Decimal { sections.map(\.spent.magnitude).max() ?? 0 }
+    var largestTagSpend: Decimal { rows.map { max($0.amount.magnitude, $0.comparisonAmount.magnitude) }.max() ?? 0 }
+    var largestGroupSpend: Decimal { sections.map { max($0.spent.magnitude, $0.comparisonSpent.magnitude) }.max() ?? 0 }
 }
 
 /// The current and comparison month columns shared by every line of the Tags list.

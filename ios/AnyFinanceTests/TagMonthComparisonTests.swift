@@ -48,16 +48,40 @@ struct TagMonthComparisonTests {
         #expect(overview.columns.comparisonHeading == "Oct")
     }
 
-    @Test func theComparisonNeitherReordersTagsNorChangesBars() {
+    @Test func theComparisonScalesBarsWithoutReorderingTags() {
         let previous = VMFixture.tx("large", VMFixture.date(2026, 10, 5), dollars: -9000, category: VMFixture.unusedTag)
         let overview = make(VMFixture.transactions + [previous]).0.overview
         #expect(overview.rows.map(\.name) == ["Dining", "Groceries", "Income", "Gifts"])
         #expect(overview.rows.last?.amount == 0)
         #expect(overview.rows.last?.comparisonAmount == 9000)
-        #expect(overview.largestTagSpend == 150)
-        #expect(overview.largestGroupSpend == 175)
+        #expect(overview.largestTagSpend == 9000)
+        #expect(overview.largestGroupSpend == 9160)
         #expect(overview.columns.widestAmount == 9160)
         #expect(make().0.overview.columns.widestAmount == TagMonthColumns.minimumWidestAmount)
+    }
+
+    @Test func tagAndGroupBarsScaleIndependentlyAcrossBothMonths() {
+        let overview = make().0.overview
+        #expect(overview.rows.map(\.amount) == [150, 25, 0, 0])
+        #expect(overview.rows.map(\.comparisonAmount) == [90, 70, 0, 0])
+        #expect(overview.largestTagSpend == 150)
+        #expect(overview.largestGroupSpend == 175)
+    }
+
+    @Test func barLengthsStartAtZeroAndUseMagnitudes() {
+        #expect(SpendingBars.fraction(of: 50, maximum: 200) == 0.25)
+        #expect(SpendingBars.fraction(of: -50, maximum: 200) == 0.25)
+        #expect(SpendingBars.fraction(of: 200, maximum: 200) == 1)
+        #expect(SpendingBars.fraction(of: 0, maximum: 200) == 0)
+        #expect(SpendingBars.fraction(of: 0, maximum: 0) == 0)
+    }
+
+    @Test func aLargerNetInflowLastMonthSetsTheScale() {
+        let salary = VMFixture.tx("salary", VMFixture.date(2026, 10, 15), dollars: 5000, category: VMFixture.income, kind: .income)
+        let overview = make(VMFixture.transactions + [salary], metric: .net).0.overview
+        #expect(overview.rows.first?.amount == -2000)
+        #expect(overview.rows.first?.comparisonAmount == -5000)
+        #expect(overview.largestTagSpend == 5000)
     }
 
     @Test func thePickerMovesTheSummaryAndEveryColumnTogether() throws {

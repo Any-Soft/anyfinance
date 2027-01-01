@@ -35,9 +35,10 @@ struct TagsListView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 0) {
                         header(section, columns: overview.columns)
-                        SpendingBar(amount: section.spent, maximum: largestGroup, color: AFColor.inkSecondary)
+                        SpendingBars(current: section.spent, comparison: section.comparisonSpent, maximum: largestGroup,
+                                     color: AFColor.inkDetail, comparisonOpacity: AFColor.neutralComparisonBarOpacity)
                     }
-                    .padding(.top, AFSpace.s4)
+                    .padding(.top, AFSpace.s8)
                     .afTransactionRow()
                     if !viewModel.isCollapsed(section) {
                         ForEach(section.rows) { row in
@@ -142,7 +143,7 @@ struct TagsListView: View {
                 withAnimation(reduceMotion ? nil : .snappy) { viewModel.toggleGroup(section) }
             } label: {
                 TagMonthLine(columns: columns, current: section.spent, comparison: section.comparisonSpent,
-                             size: .small, mutesZero: false) {
+                             size: .small, mutesZero: false, showsBars: true) {
                     HStack(spacing: AFSpace.s8) {
                         Text(section.title)
                             .font(AFFont.subhead)
