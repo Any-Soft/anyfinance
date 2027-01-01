@@ -15,6 +15,8 @@ struct AmountText: View {
     var isMuted: Bool = false
     /// Defaults: 0 for `.hero`, 2 otherwise.
     var fractionDigits: Int?
+    /// Ink while `isMuted`. Small amounts that need more contrast pass `inkDetail`.
+    var mutedInk: Color = AFColor.inkSecondary
 
     private var font: Font {
         switch size {
@@ -42,7 +44,7 @@ struct AmountText: View {
                 // Hero amounts may scale down on a narrow canvas but must not truncate mid-digit.
                 .minimumScaleFactor(0.6)
         }
-        .foregroundStyle(isMuted ? AFColor.inkSecondary : AFColor.inkPrimary)
+        .foregroundStyle(isMuted ? mutedInk : AFColor.inkPrimary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(AmountFormat.spoken(amount, kind: kind, currencyCode: currencyCode, fractionDigits: digits))
     }

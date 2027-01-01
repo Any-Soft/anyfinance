@@ -209,7 +209,11 @@ Settings is a toolbar action. Chart inspection retains its own gesture and detai
 
 **Purpose.** See spending by tag, without budgets.
 
-**List.** A flat total and compact current/previous-month trend, then tags under collapsible group headings. Headings show a chevron and group spending, with an adjacent options menu for editing. Expanded rows show the tag's amount and a thin comparison bar on a shared scale. Groups start expanded and preserve their state through navigation and folding. Ungrouped tags use the same disclosure behavior. Group creation/reordering remains in the toolbar, without a duplicate controls section at the bottom.
+**List.** Two totals over the compact trend: the current month so far on the left, the complete comparison month muted on the right, each captioned with its month and metric ("November so far · Deficit", "October · Surplus"). Inspecting the chart replaces both with the running totals through that day; past today only the comparison month has a value. A hairline closes the chart and its legend, as on Dashboard. The legend's month picker moves the summary, the chart and every row together.
+
+Below, tags sit under collapsible group headings with two right-aligned amount columns: the current month, then the comparison month in `ink.detail`, under one line of short month headings (a month from another year adds the year). Headings show a chevron and group spending; long-press a group for its options menu. Expanded rows show the tag's amounts and a thin comparison bar on a shared scale. Sorting and bars use the current month only. Groups start expanded and preserve their state through navigation and folding. Ungrouped tags use the same disclosure behavior, and No tags follows with the same columns. Group creation/reordering remains in the toolbar, without a duplicate controls section at the bottom.
+
+When the columns do not fit (accessibility text sizes, long amounts) every line stacks its two amounts, each labelled with its month, and the headings disappear. VoiceOver names the month with every amount.
 
 Totals come from transactions counted once. Individual tags can overlap; their bars compare amounts rather than imply additive percentages of a whole.
 
@@ -458,7 +462,7 @@ The Transactions list uses `afTransactionList`, `afTransactionRow`, and `afTrans
 
 ### November 13 simplification
 
-No third columns remain. Tags lists have no separators, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; content adds no further trailing gutter inside it. Compact layouts with horizontal bars use a 16-point trailing gutter.
+No third columns remain. Tags lists have no separators between rows, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; content adds no further trailing gutter inside it. Compact layouts with horizontal bars use a 16-point trailing gutter.
 
 Compact transaction rows use one 28-point height across Recent transactions, Transactions, and tag/account histories, without extra row gaps. Merchant and tag typography stay unchanged; accessibility text sizes retain the larger stacked layout.
 

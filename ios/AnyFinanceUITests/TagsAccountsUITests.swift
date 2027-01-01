@@ -38,6 +38,57 @@ final class TagsAccountsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["page-title-tags"].isSelected || app.buttons["sidebar-tags"].isSelected)
     }
 
+    func testComparisonPickerUpdatesSummaryAndRows() throws {
+        continueAfterFailure = false
+        let calendar = Calendar.current
+        let now = Date()
+        let start = try XCTUnwrap(calendar.dateInterval(of: .month, for: now)?.start)
+        let previous = try XCTUnwrap(calendar.date(byAdding: .month, value: -1, to: start))
+        let earlier = try XCTUnwrap(calendar.date(byAdding: .month, value: -2, to: start))
+        let oldestDemoDate = try XCTUnwrap(calendar.date(byAdding: .day, value: -58, to: now))
+        try XCTSkipIf(oldestDemoDate >= previous, "Demo history only reaches the previous month today.")
+        let formatter = DateFormatter()
+        formatter.setLocalizedDateFormatFromTemplate(calendar.isDate(earlier, equalTo: now, toGranularity: .year) ? "MMMM" : "yMMMM")
+        let newMonth = formatter.string(from: earlier)
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode", "-DemoScreen", "tags"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 10))
+        try XCTUnwrap(app.buttons.matching(identifier: "BackButton").allElementsBoundByIndex.last(where: \.isHittable)).tap()
+        let summary = app.descendants(matching: .any)["tags-comparison-total"].firstMatch
+        let row = app.buttons["tag-row-CAT-mock-dining"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(row.waitForExistence(timeout: 3), app.debugDescription)
+
+        func menu() throws -> XCUIElement {
+            try XCTUnwrap(app.buttons.matching(identifier: "spending-comparison-month").allElementsBoundByIndex
+                .first(where: \.isHittable), app.debugDescription)
+        }
+        /// Splits "January so far, $12 spent. December, $34 spent." around the comparison month's name.
+        func parts(_ text: String?, month: String) throws -> (current: String, comparison: String) {
+            let text = try XCTUnwrap(text)
+            let range = try XCTUnwrap(text.range(of: "\(month), "), "\(month) is missing from: \(text)")
+            return (String(text[..<range.lowerBound]), String(text[range.upperBound...]))
+        }
+        let oldMonth = try XCTUnwrap(try menu().value as? String)
+        XCTAssertNotEqual(oldMonth, newMonth)
+        let oldSummary = try parts(summary.label, month: oldMonth)
+        let oldRow = try parts(row.value as? String, month: oldMonth)
+
+        try menu().tap()
+        let option = app.buttons[newMonth].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: 3), app.debugDescription)
+        option.tap()
+
+        XCTAssertEqual(try menu().value as? String, newMonth)
+        let newSummary = try parts(summary.label, month: newMonth)
+        let newRow = try parts(row.value as? String, month: newMonth)
+        XCTAssertNotEqual(newSummary.comparison, oldSummary.comparison)
+        XCTAssertNotEqual(newRow.comparison, oldRow.comparison)
+        XCTAssertEqual(newRow.current, oldRow.current, "The current month does not depend on the comparison.")
+    }
+
     func testTagDisclosureChartsAndAccountLayout() {
         continueAfterFailure = false
         let app = XCUIApplication()

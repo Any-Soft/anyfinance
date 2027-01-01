@@ -34,17 +34,20 @@ extension SectionHeader where Trailing == EmptyView {
 struct CapsHeader: View {
     let title: String
     var onDark = false
+    /// Replaces the default secondary ink where a header needs more contrast.
+    var ink: Color?
 
-    init(_ title: String, onDark: Bool = false) {
+    init(_ title: String, onDark: Bool = false, ink: Color? = nil) {
         self.title = title
         self.onDark = onDark
+        self.ink = ink
     }
 
     var body: some View {
         Text(title)
             .textCase(.uppercase)
             .font(AFFont.sectionCaps)
-            .foregroundStyle(onDark ? AFColor.sidebarInkSecondary : AFColor.inkSecondary)
+            .foregroundStyle(ink ?? (onDark ? AFColor.sidebarInkSecondary : AFColor.inkSecondary))
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
     }
