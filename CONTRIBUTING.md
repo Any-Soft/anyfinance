@@ -81,7 +81,7 @@ The full rules are in [`docs/architecture.md`](docs/architecture.md). The short 
 - **Monochrome with colored tags.** Bone-white light surfaces, neutral ink and system dark-mode equivalents. Color belongs to the tag palette and the few documented accents in [`docs/design-spec.md`](docs/design-spec.md). Do not add new accent colors.
 - **One design system.** Use the tokens and components in `Design/` (`AFColor`, `AFFont`, `AFSpace`, `AFRadius`, `AFLayout`, `TagPill`, `TransactionRow` and the rest). No raw hex values or point sizes in feature code, and no parallel component set.
 - **Local-only.** There is no backend, and contributions must not add one: no server, cloud project, analytics or telemetry. Data lives in SwiftData on the device, and secrets live only in the Keychain. See [`SECURITY.md`](SECURITY.md).
-- **Scope.** Accounts, transactions, tags, rules and recurring. Budgets, cash flow, investments and liabilities are out of scope; please open an issue before working on a large new feature.
+- **Scope.** Accounts, transactions, tags, rules, recurring and budgets. Cash flow, investments and liabilities are out of scope; please open an issue before working on a large new feature.
 
 ## Security issues
 

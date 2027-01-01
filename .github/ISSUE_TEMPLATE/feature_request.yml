@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        AnyFinance has a deliberately narrow scope: accounts, transactions, tags, rules and recurring, all on the device. Budgets, cash flow, investments, liabilities and anything that needs a backend are out of scope. See CONTRIBUTING.md for the design constraints.
+        AnyFinance has a deliberately narrow scope: accounts, transactions, tags, rules, recurring and budgets, all on the device. Cash flow, investments, liabilities and anything that needs a backend are out of scope. See CONTRIBUTING.md for the design constraints.
   - type: textarea
     id: problem
     attributes:

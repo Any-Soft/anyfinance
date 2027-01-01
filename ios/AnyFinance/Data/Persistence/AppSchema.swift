@@ -19,6 +19,7 @@ enum AppSchema {
         TagGroupRecord.self,
         SplitwiseLinkRecord.self,
         WalletStateRecord.self,
+        BudgetRecord.self,
     ]
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {

@@ -47,7 +47,7 @@ AnyFinance 1.0 is currently in App Store Review. You can try it now through the 
 - **Apple Wallet (optional).** Apple Card, Apple Cash and Savings through FinanceKit. This needs an Apple-granted entitlement; see [Apple Wallet](#apple-wallet-financekit).
 - **Splitwise (optional).** Add a transaction as a shared expense with your personal API key, or use **Copy & open Splitwise** without any API key.
 
-Budgets, cash flow, investments and liabilities are out of scope.
+Cash flow, investments and liabilities are out of scope. Budgets are planned: the data layer exists, with no budget screen yet.
 
 ## Requirements
 

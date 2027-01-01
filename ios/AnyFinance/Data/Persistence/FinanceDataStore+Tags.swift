@@ -123,7 +123,8 @@ extension FinanceDataStore {
     }
 
     /// Deletes a tag and removes it everywhere: from every transaction (an emptied set is unlocked, since the user did
-    /// not choose "No tags"), from merchant memory (a memory left empty is dropped) and from name rules.
+    /// not choose "No tags"), from merchant memory (a memory left empty is dropped) and from name rules. Its budget,
+    /// if any, is deleted with it.
     func deleteTag(_ id: CategoryID) throws {
         let raw = id.rawValue
         var lookup = FetchDescriptor<CategoryRecord>(predicate: #Predicate<CategoryRecord> { $0.id == raw })
@@ -150,6 +151,8 @@ extension FinanceDataStore {
             if !updated.hasAction { modelContext.delete(rule) }
             else { rule.categoryIDs = updated.categoryIDs; rule.categoryID = updated.categoryID }
         }
+        // A budget cannot outlive its tag.
+        try deleteBudgets(targetKey: BudgetTarget.tag(id).key)
         try modelContext.save()
     }
 
@@ -178,7 +181,7 @@ extension FinanceDataStore {
         try modelContext.save()
     }
 
-    /// Deleting a group never deletes its tags: they become ungrouped.
+    /// Deleting a group never deletes its tags: they become ungrouped. The group's budget, if any, is deleted.
     func deleteGroup(_ id: TagGroupID) throws {
         let raw = id.rawValue
         var lookup = FetchDescriptor<TagGroupRecord>(predicate: #Predicate<TagGroupRecord> { $0.id == raw })
@@ -187,6 +190,8 @@ extension FinanceDataStore {
         let target: String? = raw       // optional on both sides, which is what #Predicate compares
         let members = try modelContext.fetch(FetchDescriptor<CategoryRecord>(predicate: #Predicate<CategoryRecord> { $0.groupID == target }))
         for tag in members { tag.groupID = nil }
+        // The group's own budget goes with it; its tags' budgets stay.
+        try deleteBudgets(targetKey: BudgetTarget.group(id).key)
         try modelContext.save()
     }
 

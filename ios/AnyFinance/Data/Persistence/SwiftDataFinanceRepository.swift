@@ -47,6 +47,9 @@ struct SwiftDataFinanceRepository: FinanceRepository {
     func saveGroup(_ group: TagGroup) async throws { try await dataStore.saveGroup(group) }
     func deleteGroup(_ id: TagGroupID) async throws { try await dataStore.deleteGroup(id) }
     func reorderGroups(_ ids: [TagGroupID]) async throws { try await dataStore.reorderGroups(ids) }
+    func budgets() async throws -> [Budget] { try await dataStore.budgets() }
+    func saveBudget(_ budget: Budget) async throws -> Budget { try await dataStore.saveBudget(budget) }
+    func deleteBudget(_ id: BudgetID) async throws { try await dataStore.deleteBudget(id) }
     func rules() async throws -> [CategorizationRule] { try await dataStore.rules() }
     func saveRule(_ rule: CategorizationRule, applyToExisting: Bool) async throws {
         try await dataStore.saveRule(rule, applyToExisting: applyToExisting)

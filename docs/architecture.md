@@ -315,6 +315,15 @@ Rule precedence uses `RuleEngine.ordered`: unranked/new rules first (newest crea
 
 Plaid, SimpleFIN and Wallet apply the winning type to new transactions. A later provider refresh preserves local type choices, including types assigned by a rule. Plaid carries these through pending-to-posted replacement. The transaction stores the rule ID and title for its type separately from tag assignments, so the sheet can identify both sources. Editing the type manually clears only its rule attribution. Deleting a rule preserves historical assignments.
 
+## Budgets (data layer)
+
+Budgets were approved on December 31, 2026. This part has no UI.
+
+- `Models/Budget.swift`: `Budget` (id, `BudgetTarget` = overall / tag / group, positive monthly `amount`, `rollsOver`, dates), `BudgetValidationError` and `Budget.validate(existing:tagIDs:groupIDs:)`. One budget per target. `rollsOver` is stored, defaults to false and is not applied anywhere.
+- `Data/Persistence/BudgetRecord.swift` + `FinanceDataStore+Budgets.swift`: `budgets()`, `saveBudget` (create, or update by id, keeping the creation date) and `deleteBudget`. The record keys its target with a plain string (`overall`, `tag:<id>`, `group:<id>`) rather than a relationship; `deleteTag` and `deleteGroup` remove the matching budget in the same save. The model is an additive schema change with defaulted attributes, registered in `AppSchema.models`, so stores from earlier releases open with their data intact and no budgets. Provider removal and `eraseSyncedData` keep budgets, like tags, groups and rules.
+- `FinanceRepository` has `budgets` / `saveBudget` / `deleteBudget` with protocol defaults that store nothing (the demo repository); `SwiftDataFinanceRepository` forwards to the data store. `FinanceStore.budgets` loads as a side table; `saveBudget` and `deleteBudget` validate, persist, then publish, and deleting a tag or group drops its budget in memory at once.
+- `Features/Shared/BudgetCalculator.swift`: `statuses(for:transactions:categories:groups:month:hiddenAccountIDs:)` returns a `BudgetStatus` (spent, remaining, `leftToSpend`, `overspent`, `isOver`, `percentUsed` as a fraction) per budget. It calls `SpendingMath.total`, `byTag` and `byGroup` with the spending metric, so the exclusions are the ones listed under "Data flow": regular credits, income, transfers, excluded tags and hidden accounts contribute nothing, and pending counts. A transaction counts in full under each tag, once per group and once overall. `month(containing:calendar:)` gives the half-open calendar month in the calendar's time zone. Budgets whose tag or group is gone are omitted (`orphaned` lists them).
+
 ## Recurring expenses
 
 `RecurringViewModel` lives with the other feature models above the size-class switch. It groups visible, posted spending by account, currency and normalized merchant. `PaymentSchedule` checks the three most recent payments for a weekly, biweekly, monthly, quarterly or yearly pattern. Only confirmed or manually created schedules contribute to forecasts. No recurring provider endpoint is used.

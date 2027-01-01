@@ -19,7 +19,7 @@ Items marked **[UNVERIFIED]** are not confirmed from official Apple documentatio
 1. **One app, two size classes.** Folded (outer display) is compact-width, like an iPhone. Unfolded (inner display) is regular-width, like an iPad: a sidebar plus a content column. Do not design a unique layout for every hinge pose.
 2. **Same hierarchy, more of it when there is room.** Functionality and selection state stay the same when the device folds or unfolds. The inner display may show an extra level of hierarchy (list and detail together). Mail is Apple’s reference pattern.
 3. **System bars stay system bars.** On iPhone Duo, iOS 27 moves the Dock, tab bars, toolbars, status cluster, and Dynamic Island to the side to preserve vertical space. Use standard `TabView`, `NavigationStack`, `NavigationSplitView`, and toolbars so this happens automatically. Build with the **iOS 27.1 SDK or later** so bars go vertical and the app fills the display.
-4. **Warm neutral surfaces.** Light surfaces are bone white; type, charts, amounts, and status use neutral ink. The only color in the UI is the small category/tag palette on chips (and the matching color dot that identifies a category in a list). Budget “on track / over” must not use green / yellow / red.
+4. **Warm neutral surfaces.** Light surfaces are bone white; type, charts, amounts, and status use neutral ink. The only color in the UI is the small category/tag palette on chips (and the matching color dot that identifies a category in a list). Budgets are black-and-white too: the only color on a budget is its tag's own color, and “on track / over” must not use green / yellow / red (or any other status color).
 5. **Recent activity comes first.** The dashboard shows the latest transactions, including pending activity. There is no transaction-review workflow.
 
 ---
@@ -47,7 +47,7 @@ AnyFinance has its own visual and structural rules. Every screen in this spec fo
 - **Color belongs to tags.** The eight-hue tag palette (pill and matching dot) carries almost all the color in the app. The few other accents are documented in §9: the Dashboard spending difference, tag comparison bars and the AI switch's native On state.
 - **One adaptive layout.** The same screens serve iPhone, iPad and the foldable iPhone Duo. Compact width pages through the main destinations; regular width adds a sidebar beside the same content, which a native leading toolbar button (Hide Sidebar / Show Sidebar) can tuck away; the choice is saved and survives folding. Size classes drive the switch, never device names or hinge poses (§5).
 - **Flat and dense.** Two columns at most, a flat dashboard, compact transaction rows and no review workflow.
-- **Narrow scope.** Accounts, transactions, tags, rules and recurring. No budgets, cash flow, investments, liabilities or goals.
+- **Narrow scope.** Accounts, transactions, tags, rules, recurring and budgets (budgets approved December 31, 2026; see “Budgets”). No cash flow, investments, liabilities or goals.
 
 ---
 
@@ -99,7 +99,7 @@ Practical takeaways if these hold: there may be **no top status-bar inset** (tim
 
 Recurring sits between Tags and Accounts. The same monthly summary and date-ordered payments appear at both widths. The calendar starts collapsed at compact width and expanded at regular width. Upcoming rows open a payment sheet, and paid rows open their original transactions.
 
-Accounts opens directly into its grouped list, without a net-worth hero. A tag has an emoji, a name and a hue. Tags can be organized into collapsible groups; there are no budgets or rebalancing.
+Accounts opens directly into its grouped list, without a net-worth hero. A tag has an emoji, a name and a hue. Tags can be organized into collapsible groups; there is no rebalancing. A tag or a group can carry a monthly budget (data layer only so far; see “Budgets”).
 
 ### Compact width (folded / outer display): native paging
 
@@ -207,7 +207,7 @@ Settings is a toolbar action. Chart inspection retains its own gesture and detai
 
 ### 6.4 Tags
 
-**Purpose.** See spending by tag, without budgets.
+**Purpose.** See spending by tag. Budget amounts and “left to spend” are in scope since December 31, 2026, but this screen does not show them yet; that design starts in Paper (see “Budgets”).
 
 **List.** A flat total and compact current/previous-month trend, then tags under collapsible group headings. Headings show a chevron and group spending, with an adjacent options menu for editing. Expanded rows show the tag's amount and a thin comparison bar on a shared scale. Groups start expanded and preserve their state through navigation and folding. Ungrouped tags use the same disclosure behavior. Group creation/reordering remains in the toolbar, without a duplicate controls section at the bottom.
 
@@ -430,7 +430,7 @@ If a user needs more than eight, reuse the palette; do not invent a ninth hue in
 1. **Exact Duo point sizes, pixel dimensions, and the 84 pt trailing inset** — third-party simulator measurements only. Re-measure on the iPhone Duo simulator / hardware and rely on safe-area APIs, not constants.
 2. **Official HIG wording** was read in part via a third-party v27 mirror. Confirm against Apple’s “Designing for iPhone Duo” HIG page before implementation reviews.
 3. **Swipe actions** in §8.2 are a proposal.
-4. **Investments, liabilities, budgets and cash flow** are out of scope (Nov 12, 2026); revisit only through an explicit scope decision.
+4. **Investments, liabilities and cash flow** are out of scope (Nov 12, 2026); revisit only through an explicit scope decision. **Budgets** were brought into scope by such a decision on December 31, 2026 (see “Budgets”).
 5. **Goals** are omitted. Revisit if savings goals are wanted in v1.
 6. **“iPhone Duo” inner portrait** may keep horizontal bars (Apple HIG). Test; do not assume the tab bar is always vertical on the inner display.
 7. **SimpleFIN request budget (~24/day)** affects how often “Sync now” is offered, not the layout, but the last-sync caption on Accounts should be honest when a sync is deferred.
@@ -439,7 +439,7 @@ If a user needs more than eight, reuse the palette; do not invent a ninth hue in
 
 ## 12. Layout summary
 
-The information architecture is AnyFinance's own: a sidebar and content column at regular width, native paging at compact width, a full-width Transactions list with a detail sheet, grouped Accounts, and tag lists with comparison bars. There are no cash-flow, budget, investment or goal sections.
+The information architecture is AnyFinance's own: a sidebar and content column at regular width, native paging at compact width, a full-width Transactions list with a detail sheet, grouped Accounts, and tag lists with comparison bars. There are no cash-flow, investment or goal sections. Budgets are in scope but have no screen yet.
 
 ---
 
@@ -488,6 +488,20 @@ On Duo, Filter and the conditional Clear filters action use the native top-trail
 ### Editable transaction type — November 15, 2026
 
 Transaction details have a compact Type menu for Regular, Income and Transfer. The choice saves before updating the display, leaves tags and the signed amount intact, and persists through bank syncs. Transfers display a small text-sized `arrow.left.arrow.right` beside their magnitude in rows, details and rule previews; ordinary inflows retain the `+` sign. VoiceOver announces transferred in/out. Type controls spending eligibility independently of tag exclusions.
+
+---
+
+## Budgets (scope change, December 31, 2026)
+
+The owner approved budgets on December 31, 2026. The scope is now accounts, transactions, tags, recurring expense tracking and budgets. Investments, cash flow, liabilities and goals remain out of scope.
+
+**What a budget is.** A monthly limit for one tag, for one tag group, or for all spending (one optional overall budget). There is one budget per tag, per group and overall. Each is compared with a calendar month's spending to give spent, remaining (“left to spend”) and percent used. Rollover of an unused or overspent amount is modeled as an off-by-default setting and is not applied; alerts, widgets and App Intents for budgets are later work.
+
+**What counts.** Budgets use the same rules as the Dashboard and Tags totals. Regular outflows count, pending included. Income, transfers and refunds (regular credits) do not, so a refund does not give budget back. A transaction carrying a tag that is excluded from spending counts toward no budget. Hidden accounts are left out. A transaction with several tags counts in full under each tag, once per group and once overall, so tag and group budgets overlap and are never summed; the overall budget is measured from transactions. Deleting a tag or a group deletes its budget.
+
+**Visual rule (binding for the future budget UI).** Budgets are black-and-white. The only color on a budget is the tag's own color: its `TagPill` and the matching dot or bar. On track, near the limit and over the limit are shown with words, weight, neutral fills and position, never with red, green, yellow or orange status colors. A group or overall budget has no tag color and is fully neutral.
+
+**Status.** No budget screen exists yet and no snapshot changes. Any budget UI follows the Paper-first workflow below before SwiftUI is written.
 
 ---
 
