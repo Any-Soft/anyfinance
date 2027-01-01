@@ -78,6 +78,7 @@ struct GlobalSearchSheet: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
         .onAppear {
             query = appState.consumeSearchText()
             searchIsActive = true

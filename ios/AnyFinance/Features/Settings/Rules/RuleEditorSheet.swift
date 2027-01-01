@@ -132,6 +132,7 @@ struct RuleEditorSheet: View {
             .alert("Couldn’t save changes", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             } message: { Text(errorMessage ?? "Please try again.") }
         }
+        .afSheetHorizontalBars()
         .interactiveDismissDisabled(isSaving || isDeleting)
     }
 

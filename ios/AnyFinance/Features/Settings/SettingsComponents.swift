@@ -52,6 +52,8 @@ extension View {
             .contentMargins(.horizontal, AFSpace.s16, for: .scrollContent)
             .listSectionSpacing(AFSpace.s8)
             .environment(\.defaultMinListRowHeight, 0)
+            // Icons in buttons and links would otherwise take the system's blue list tint.
+            .afMonochromeIcons()
     }
 
     /// Keep controls at 44 points; section labels and footers use their natural text height.

@@ -37,6 +37,7 @@ struct AccountSettingsView: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
         .onAppear {
             guard !didLoad, let model = viewModel.settings(for: id) else { return }
             draftName = model.name

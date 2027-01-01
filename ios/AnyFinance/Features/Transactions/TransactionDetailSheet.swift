@@ -29,6 +29,7 @@ struct TransactionDetailSheet: View {
                     }
                 }
         }
+        .afSheetHorizontalBars()
         .confirmationDialog("Delete transaction?", isPresented: $confirmingDelete, titleVisibility: .visible) {
             Button("Delete transaction", role: .destructive) { delete() }
                 .accessibilityIdentifier("confirm-delete-transaction")

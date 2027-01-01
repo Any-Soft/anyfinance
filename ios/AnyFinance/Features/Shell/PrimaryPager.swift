@@ -18,6 +18,15 @@ struct PrimaryPager: View {
     }
 
     var body: some View {
+        // The pager itself ignores the bottom safe area (below), so its own GeometryReader reports a zero bottom
+        // inset. Measure the region the floating bottom bar and home indicator occupy from this outer reader,
+        // which still sees the safe area, and hand it to the pages.
+        GeometryReader { safeArea in
+            pager(bottomBarRegion: safeArea.safeAreaInsets.bottom)
+        }
+    }
+
+    private func pager(bottomBarRegion: CGFloat) -> some View {
         GeometryReader { geometry in
             // Extend only the rendering into the native trailing safe area. Page sizes,
             // content gutters and hit regions stay unchanged, and resting amounts stay opaque.
@@ -28,6 +37,8 @@ struct PrimaryPager: View {
                         ForEach(pages) { destination in
                             page(destination)
                                 .modifier(PageTopFade())
+                                // Pages extend under the floating bottom bar; tell them how tall that region is.
+                                .environment(\.pageBottomBarRegion, bottomBarRegion)
                                 .frame(width: geometry.size.width, height: geometry.size.height)
                                 .background(AFColor.bgCanvas)
                                 .id(destination)
@@ -115,6 +126,12 @@ struct PrimaryPager: View {
         case .settings: EmptyView()
         }
     }
+}
+
+extension EnvironmentValues {
+    /// The pager's measured bottom safe-area inset: the region its pages extend into, under the floating bottom
+    /// bar and the home indicator. 0 outside the pager. Pages use it with `AFLayout.bottomBarClearance`.
+    @Entry var pageBottomBarRegion: CGFloat = 0
 }
 
 /// Include the ordering so the observer runs after a reorder even if the logical progress is unchanged.

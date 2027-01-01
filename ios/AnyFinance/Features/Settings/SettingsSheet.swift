@@ -15,6 +15,7 @@ struct SettingsSheet: View {
                     }
                 }
         }
+        .afSheetHorizontalBars()
         .modifier(PlaidLinkHost(presenter: linkPresenter))
         .interactiveDismissDisabled(linkPresenter.isPresented)
     }

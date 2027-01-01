@@ -40,6 +40,7 @@ struct SplitwiseManualSheet: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
     }
 
     private var detailsSection: some View {

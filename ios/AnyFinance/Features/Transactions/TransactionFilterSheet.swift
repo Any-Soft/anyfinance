@@ -147,6 +147,23 @@ struct TransactionFilterSheet: View {
                             .accessibilityIdentifier("filter-result-count")
                     }
                 }
+                SettingsSection {
+                    // Reset is the last row of the form rather than a bottom-bar toolbar item or a bottom overlay:
+                    // on iPhone Duo (folded, and unfolded landscape) both of those are laid out partway up the
+                    // sheet, over the form rows. As a row it never covers content on any device.
+                    Button {
+                        draft = TransactionFilterDraft(.all, locale: draft.locale)
+                        editingID = nil
+                    } label: {
+                        Label("Reset filters", systemImage: "arrow.counterclockwise")
+                            .foregroundStyle(AFColor.inkPrimary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("reset-filters")
+                    .afSettingsRow()
+                }
             }
             .afSettingsList()
             .accessibilityIdentifier("filter-list")
@@ -170,13 +187,6 @@ struct TransactionFilterSheet: View {
                     .disabled(draft.filter == nil)
                     .accessibilityIdentifier("apply-filters")
                 }
-                ToolbarItem(placement: .bottomBar) {
-                    Button("Reset filters", systemImage: "arrow.counterclockwise") {
-                        draft = TransactionFilterDraft(.all, locale: draft.locale)
-                        editingID = nil
-                    }
-                    .accessibilityIdentifier("reset-filters")
-                }
             }
             .alert(editingID == nil || saveAsNew ? "Save filter" : "Update filter", isPresented: $isNamingFilter) {
                 TextField("Name", text: $filterName)
@@ -189,6 +199,7 @@ struct TransactionFilterSheet: View {
             .alert("Couldn’t save filter", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             } message: { Text(errorMessage ?? "Please try again.") }
         }
+        .afSheetHorizontalBars()
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }

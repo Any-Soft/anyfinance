@@ -29,6 +29,7 @@ struct WalletConflictSheet: View {
                 }
             }
         }
+        .afSheetHorizontalBars()
     }
 
     private func choose(_ useWallet: Bool) {
