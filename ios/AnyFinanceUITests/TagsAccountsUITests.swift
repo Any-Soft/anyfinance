@@ -89,7 +89,7 @@ final class TagsAccountsUITests: XCTestCase {
         XCTAssertEqual(newRow.current, oldRow.current, "The current month does not depend on the comparison.")
     }
 
-    func testTagDisclosureChartsAndAccountLayout() {
+    func testTagDisclosureChartsAndAccountLayout() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-DemoMode"]
@@ -98,49 +98,48 @@ final class TagsAccountsUITests: XCTestCase {
         let pageTitle = app.buttons["page-title-tags"]
         XCTAssertTrue(sidebar.waitForExistence(timeout: 5) || pageTitle.waitForExistence(timeout: 5))
         let regular = sidebar.exists
-        navigate("tags", in: app, regular: regular)
+        try navigate("tags", in: app, regular: regular)
         let group = app.buttons["tag-group-GRP-mock-food"]
         let dining = app.buttons["tag-row-CAT-mock-dining"]
         XCTAssertTrue(group.waitForExistence(timeout: 3), app.debugDescription)
-        if !group.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        try reveal(group, in: app)
         XCTAssertEqual(group.value as? String, "Expanded")
         XCTAssertTrue(dining.exists)
         group.tap()
         XCTAssertEqual(group.value as? String, "Collapsed")
         XCTAssertFalse(dining.exists)
 
-        navigate("accounts", in: app, regular: regular)
+        try navigate("accounts", in: app, regular: regular)
         XCTAssertFalse(app.staticTexts["Net worth"].exists)
         XCTAssertFalse(app.buttons["1 week"].exists)
-        XCTAssertTrue(app.staticTexts["Summit Cash Card"].firstMatch.isHittable)
-        navigate("tags", in: app, regular: regular)
+        // Recurring also displays the account name on the neighboring page.
+        let account = app.collectionViews["accounts-overview"].staticTexts["Summit Cash Card"].firstMatch
+        XCTAssertTrue(account.wait(for: \.isHittable, toEqual: true, timeout: 4), app.debugDescription)
+        try navigate("tags", in: app, regular: regular)
         XCTAssertEqual(group.value as? String, "Collapsed")
-        if !group.isHittable { app.collectionViews.firstMatch.swipeUp() }
+        XCTAssertFalse(dining.exists)
+        try reveal(group, in: app)
         group.tap()
+        XCTAssertEqual(group.value as? String, "Expanded")
+        XCTAssertTrue(dining.waitForExistence(timeout: 3), app.debugDescription)
+        try reveal(dining, in: app)
         dining.tap()
         XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3), app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch.exists)
     }
 
-    func testAIToggleShowsItsState() {
+    func testAIToggleShowsItsState() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["-DemoMode", "-DemoScreen", "settings"]
         app.launch()
+        let rules = app.buttons["settings-rules"]
+        XCTAssertTrue(rules.waitForExistence(timeout: 10), app.debugDescription)
+        try reveal(rules, in: app)
+        rules.tap()
         let toggle = app.switches["ai-tagging-toggle"]
-        let list = app.collectionViews.firstMatch
-        for _ in 0..<8 {
-            if toggle.isHittable { break }
-            list.swipeUp()
-        }
-        XCTAssertTrue(toggle.isHittable, app.debugDescription)
-        let adjustment = toggle.frame.midY - app.frame.height * 0.45
-        if adjustment > 44 {
-            let start = list.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-            start.press(forDuration: 0.05,
-                        thenDragTo: start.withOffset(CGVector(dx: 0, dy: -min(adjustment, app.frame.height * 0.4))),
-                        withVelocity: .slow, thenHoldForDuration: 0)
-        }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3), app.debugDescription)
+        try reveal(toggle, in: app)
         XCTAssertEqual(toggle.value as? String, "1")
         toggle.switches.firstMatch.tap()
         XCTAssertEqual(toggle.value as? String, "0", app.debugDescription)
@@ -176,15 +175,36 @@ final class TagsAccountsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch.exists)
     }
 
-    private func navigate(_ destination: String, in app: XCUIApplication, regular: Bool) {
-        if regular { app.buttons["sidebar-\(destination)"].tap() }
-        else {
-            // A heading can be offscreen; native paging exposes the adjacent destinations.
-            let pages = ["dashboard", "transactions", "accounts", "tags"]
-            let target = pages.firstIndex(of: destination)!
-            let current = pages.firstIndex { app.buttons["page-title-\($0)"].isSelected } ?? 0
-            if current < target { for _ in current..<target { app.swipeLeft() } }
-            if current > target { for _ in target..<current { app.swipeRight() } }
+    /// Scrolls the visible list. Neighboring pages keep their own offscreen lists in the hierarchy.
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication) throws {
+        if element.wait(for: \.isHittable, toEqual: true, timeout: 2) { return }
+        for _ in 0..<8 where !element.isHittable {
+            try XCTUnwrap(app.collectionViews.allElementsBoundByIndex.first(where: \.isHittable), app.debugDescription)
+                .swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(element.isHittable, app.debugDescription)
+    }
+
+    private func navigate(_ destination: String, in app: XCUIApplication, regular: Bool) throws {
+        if regular {
+            let row = app.buttons["sidebar-\(destination)"]
+            row.tap()
+            XCTAssertTrue(row.wait(for: \.isSelected, toEqual: true, timeout: 3), app.debugDescription)
+            return
+        }
+        // A heading can be offscreen; native paging exposes the adjacent destinations.
+        // Same order as `Destination.pages`.
+        let pages = ["dashboard", "transactions", "tags", "recurring", "accounts"]
+        let target = try XCTUnwrap(pages.firstIndex(of: destination))
+        var current = try XCTUnwrap(pages.firstIndex { app.buttons["page-title-\($0)"].isSelected }, app.debugDescription)
+        while current != target {
+            let forward = current < target
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: forward ? 0.70 : 0.15, dy: 0.50))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: forward ? 0.15 : 0.70, dy: 0.50))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0)
+            current += forward ? 1 : -1
+            XCTAssertTrue(app.buttons["page-title-\(pages[current])"].wait(for: \.isSelected, toEqual: true, timeout: 3),
+                          app.debugDescription)
         }
     }
 }
