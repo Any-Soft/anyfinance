@@ -23,6 +23,8 @@ struct TagSectionModel: Identifiable, Hashable, Sendable {
     /// This month's spend in the group, each transaction counted ONCE however many of its tags are in the group. It
     /// overlaps other groups, so it is not summed anywhere. nil for the ungrouped section when it has no spend.
     let spent: Decimal
+    /// The same once-per-transaction total over the whole comparison month.
+    let comparisonSpent: Decimal
     let rows: [CategorySpendRow]
 
     var id: String { groupID?.rawValue ?? "ungrouped" }
@@ -111,40 +113,23 @@ final class TagsViewModel {
         SpendingMath.monthToDate(now: now(), calendar: calendar)
     }
 
-    var monthName: String {
+    var monthName: String { monthText("MMMM", for: now()) }
+
+    private func monthText(_ template: String, for date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar
         formatter.timeZone = calendar.timeZone
-        formatter.setLocalizedDateFormatFromTemplate("MMMM")
-        return formatter.string(from: now())
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter.string(from: date)
     }
 
     /// Spent in total this month: the TRUE total, from the transactions (each counted once). Per-tag and per-group
     /// numbers overlap when a transaction has several tags, so they are never added up to make this.
     var totalSpent: Decimal { SpendingMath.total(store.transactions, in: monthInterval, categories: store.categories) }
 
-    /// Every tag, biggest spend first, then the unspent ones in their own order (flat, ignoring groups).
-    var rows: [CategorySpendRow] {
-        CategorySpend.rows(
-            transactions: store.transactions, categories: store.categories, in: monthInterval, includeEmpty: true,
-            metric: appState.spendingMetric
-        ).filter { $0.categoryID != nil }
-    }
-
     private var untaggedTransactions: [Transaction] {
         store.transactions.filter { $0.tags.isEmpty }
-    }
-
-    /// This month's spend, with a destination even when only older transactions, income or transfers are untagged.
-    var untaggedRow: CategorySpendRow? {
-        let transactions = untaggedTransactions
-        guard !transactions.isEmpty else { return nil }
-        return CategorySpendRow(
-            categoryID: nil, name: Category.uncategorizedName, emoji: Category.uncategorizedEmoji,
-            color: .gray, amount: SpendingMath.total(transactions, in: monthInterval, categories: store.categories,
-                                                    metric: appState.spendingMetric)
-        )
     }
 
     /// All untagged transactions, without a date, type or recent-row limit. Recomputed after tag edits.
@@ -155,17 +140,92 @@ final class TagsViewModel {
         )
     }
 
-    /// Tags under group headers, groups in their order (empty groups included, so they can be filled), then the
-    /// ungrouped tags. Within a section: biggest spend first, then unspent tags in their own order.
-    var sections: [TagSectionModel] {
-        let ranked = rows
-        let spend = Dictionary(
-            GroupSpend.rows(
-                transactions: store.transactions, categories: store.categories, groups: store.groups, in: monthInterval,
-                metric: appState.spendingMetric
-            ).map { ($0.groupID, $0.amount) },
+    /// The whole Tags list. The screen reads this once per update: each month is totalled in one pass per breakdown
+    /// (tags, groups, No tags), never per row.
+    var overview: TagsOverview {
+        // Read the clock once, so the chart, intervals and headings cannot straddle midnight.
+        let now = self.now()
+        let transactions = store.transactions
+        let metric = appState.spendingMetric
+        let trend = self.trend(of: transactions, now: now)
+        // The trend resolves the picker's choice against the available history, so the chart and columns always agree.
+        let comparisonMonth = trend.comparisonMonth.id
+        let current = SpendingMath.monthToDate(now: now, calendar: calendar)
+        let comparison = calendar.dateInterval(of: .month, for: comparisonMonth) ?? DateInterval(start: comparisonMonth, duration: 0)
+
+        let rows = tagRows(transactions, current: current, comparison: comparison, metric: metric)
+        let sections = tagSections(transactions, rows: rows, current: current, comparison: comparison, metric: metric)
+        let untagged = untaggedRow(transactions, current: current, comparison: comparison, metric: metric)
+
+        let amounts = (rows + (untagged.map { [$0] } ?? [])).flatMap { [$0.amount, $0.comparisonAmount] }
+            + sections.flatMap { [$0.spent, $0.comparisonSpent] }
+        let sameYear = calendar.isDate(comparisonMonth, equalTo: now, toGranularity: .year)
+        return TagsOverview(
+            trend: trend,
+            columns: TagMonthColumns(
+                currentHeading: monthText("MMM", for: now),
+                comparisonHeading: monthText(sameYear ? "MMM" : "yMMM", for: comparisonMonth),
+                currentPeriod: "\(trend.monthName) so far",
+                comparisonPeriod: trend.comparisonMonth.name,
+                metric: metric,
+                widestAmount: amounts.map(\.magnitude).reduce(TagMonthColumns.minimumWidestAmount, max)
+            ),
+            rows: rows, sections: sections, untagged: untagged
+        )
+    }
+
+    var rows: [CategorySpendRow] { overview.rows }
+    var sections: [TagSectionModel] { overview.sections }
+    var untaggedRow: CategorySpendRow? { overview.untagged }
+
+    /// Ranked by the current month only; the comparison never reorders the list.
+    private func tagRows(
+        _ transactions: [Transaction], current: DateInterval, comparison: DateInterval, metric: SpendingMetric
+    ) -> [CategorySpendRow] {
+        let earlier = Dictionary(
+            SpendingMath.byTag(transactions, in: comparison, categories: store.categories, metric: metric)
+                .map { ($0.tagID, $0.amount) },
             uniquingKeysWith: { first, _ in first }
         )
+        return CategorySpend.rows(
+            transactions: transactions, categories: store.categories, in: current, includeEmpty: true, metric: metric
+        ).filter { $0.categoryID != nil }.map { row in
+            var row = row
+            row.comparisonAmount = earlier[row.categoryID] ?? 0
+            return row
+        }
+    }
+
+    /// Eligible totals, with a destination even when only older transactions, income or transfers are untagged.
+    private func untaggedRow(
+        _ transactions: [Transaction], current: DateInterval, comparison: DateInterval, metric: SpendingMetric
+    ) -> CategorySpendRow? {
+        let untagged = transactions.filter(\.tags.isEmpty)
+        guard !untagged.isEmpty else { return nil }
+        return CategorySpendRow(
+            categoryID: nil, name: Category.uncategorizedName, emoji: Category.uncategorizedEmoji, color: .gray,
+            amount: SpendingMath.total(untagged, in: current, categories: store.categories, metric: metric),
+            comparisonAmount: SpendingMath.total(untagged, in: comparison, categories: store.categories, metric: metric)
+        )
+    }
+
+    /// Tags under group headers, groups in their order (empty groups included, so they can be filled), then the
+    /// ungrouped tags. Within a section: biggest spend first, then unspent tags in their own order.
+    private func tagSections(
+        _ transactions: [Transaction], rows: [CategorySpendRow], current: DateInterval, comparison: DateInterval,
+        metric: SpendingMetric
+    ) -> [TagSectionModel] {
+        func groupTotals(in interval: DateInterval) -> [TagGroupID?: Decimal] {
+            Dictionary(
+                GroupSpend.rows(
+                    transactions: transactions, categories: store.categories, groups: store.groups, in: interval,
+                    metric: metric
+                ).map { ($0.groupID, $0.amount) },
+                uniquingKeysWith: { first, _ in first }
+            )
+        }
+        let spend = groupTotals(in: current)
+        let earlier = groupTotals(in: comparison)
         let tagGroups = Dictionary(store.categories.map { ($0.id, $0.groupID) }, uniquingKeysWith: { first, _ in first })
         let knownGroups = Set(store.groups.map(\.id))
         /// The row's group, or nil when it is ungrouped (or points at a group that no longer exists).
@@ -173,31 +233,29 @@ final class TagsViewModel {
             guard let tagID = row.categoryID, let optional = tagGroups[tagID], let id = optional else { return nil }
             return knownGroups.contains(id) ? id : nil
         }
+        let members = Dictionary(grouping: rows, by: groupOfRow)
+        func section(_ id: TagGroupID?, title: String) -> TagSectionModel {
+            TagSectionModel(groupID: id, title: title, spent: spend[id] ?? 0, comparisonSpent: earlier[id] ?? 0,
+                            rows: members[id] ?? [])
+        }
 
-        var result: [TagSectionModel] = store.groups.sorted { $0.sortOrder < $1.sortOrder }.map { group in
-            TagSectionModel(
-                groupID: group.id, title: group.name, spent: spend[group.id] ?? 0,
-                rows: ranked.filter { groupOfRow($0) == group.id }
-            )
-        }
-        let loose = ranked.filter { groupOfRow($0) == nil }
-        if !loose.isEmpty {
-            result.append(TagSectionModel(groupID: nil, title: TagGroup.ungroupedName, spent: spend[Optional<TagGroupID>.none] ?? 0, rows: loose))
-        }
+        var result = store.groups.sorted { $0.sortOrder < $1.sortOrder }.map { section($0.id, title: $0.name) }
+        if members[nil] != nil { result.append(section(nil, title: TagGroup.ungroupedName)) }
         return result
     }
 
     var hasGroups: Bool { !store.groups.isEmpty }
     var isEmpty: Bool { store.categories.isEmpty && store.groups.isEmpty && untaggedTransactions.isEmpty }
 
-    var trend: MonthlySpendingCardModel {
-        .make(transactions: store.transactions, now: now(), calendar: calendar, locale: locale, categories: store.categories,
+    var trend: MonthlySpendingCardModel { trend(of: store.transactions, now: now()) }
+
+    private func trend(of transactions: [Transaction], now: Date) -> MonthlySpendingCardModel {
+        .make(transactions: transactions, now: now, calendar: calendar, locale: locale, categories: store.categories,
               comparisonMonth: appState.spendingComparisonMonth, metric: appState.spendingMetric)
     }
 
-    /// Relative bar lengths compare individual tags; they never imply additive shares of a whole.
-    var largestTagSpend: Decimal { rows.map(\.amount.magnitude).max() ?? 0 }
-    var largestGroupSpend: Decimal { sections.map(\.spent.magnitude).max() ?? 0 }
+    var largestTagSpend: Decimal { overview.largestTagSpend }
+    var largestGroupSpend: Decimal { overview.largestGroupSpend }
 
     func isCollapsed(_ section: TagSectionModel) -> Bool { appState.collapsedTagGroups.contains(section.id) }
 

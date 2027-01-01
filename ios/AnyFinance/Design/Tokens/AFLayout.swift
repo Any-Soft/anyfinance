@@ -42,6 +42,8 @@ enum AFLayout {
     static let netWorthChartHeight: CGFloat = 110
     /// Compact trend that leaves room for the tag breakdown beneath it.
     static let tagChartHeight: CGFloat = 140
+    /// Room a tag or group name keeps beside the two month columns (scales with text). Lines stack below this.
+    static let tagNameMinWidth: CGFloat = 120
     /// Widest a reading column may get (detail screens), so text lines stay comfortable.
     static let readingMaxWidth: CGFloat = 720
 }

@@ -44,7 +44,7 @@ the store. `Features/Shared` holds the pure logic several features share.
 | `DashboardViewModel` | monthly spending against a selected earlier month, recent transactions by date section, top tags, section-link navigation |
 | `TransactionsViewModel` | filtered + searched list grouped by caps date, `TransactionDetailModel` |
 | `AccountsViewModel` | groups by type, balances, net worth, collapse state, `AccountDetailModel` |
-| `TagsViewModel` | every tag with this month's spend, `TagDetailModel` |
+| `TagsViewModel` | `TagsOverview` (every tag and group with this month's and the comparison month's spend), `TagDetailModel` |
 | `SearchViewModel` | global search results (accounts, transactions) |
 
 Shared pure logic (all unit-tested, no UI): `DateSectionTitle` (`TODAY` / `YESTERDAY` / `THU` / `FEBRUARY 26`),
@@ -245,7 +245,8 @@ choice) is in `ios/AnyFinanceTests/ViewModelTests.swift` with a fixed calendar, 
 ### Tags charts and control states
 
 `TagsViewModel.trend` counts transactions once; each tag detail filters transactions before building the same monthly model.
-`TagSpendingSummary` renders compact month comparisons and `TagSpendRow` renders independent bars on a common scale.
+`TagsViewModel.overview` totals both months in a fixed number of passes, using `trend.comparisonMonth`; views read it once per update.
+`TagSpendingSummary` renders compact month comparisons and `TagSpendRow` renders both months' amounts over a pair of month bars (`SpendingBars`) on a scale covering both months.
 Disclosure state lives in `AppState` so navigation/folding cannot reset groups. The AI switch uses a native green tint and
 explicit On/Off text. The compact heading keeps its 44-point touch area without extra vertical padding. Root pages
 hide the empty navigation bar and avoid applying its top inset again beneath that heading; pushed details restore

@@ -200,7 +200,7 @@ private struct TopModeToggle: View {
     }
 }
 
-/// dot, emoji, name ... amount. Shared by Top tags and the Tags list.
+/// dot, emoji, name ... amount, for Top tags. The Tags list compares two months in `TagComparisonLine`.
 struct CategorySpendLine: View {
     let row: CategorySpendRow
     @Environment(AppState.self) private var appState

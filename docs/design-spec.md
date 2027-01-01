@@ -209,7 +209,11 @@ Settings is a toolbar action. Chart inspection retains its own gesture and detai
 
 **Purpose.** See spending by tag, without budgets.
 
-**List.** A flat total and compact current/previous-month trend, then tags under collapsible group headings. Headings show a chevron and group spending, with an adjacent options menu for editing. Expanded rows show the tag's amount and a thin comparison bar on a shared scale. Groups start expanded and preserve their state through navigation and folding. Ungrouped tags use the same disclosure behavior. Group creation/reordering remains in the toolbar, without a duplicate controls section at the bottom.
+**List.** Two totals over the compact trend: the current month so far on the left, the complete comparison month muted on the right, each captioned with its month and metric ("November so far · Deficit", "October · Surplus"). Inspecting the chart replaces both with the running totals through that day; past today only the comparison month has a value. A hairline closes the chart and its legend, as on Dashboard. The legend's month picker moves the summary, the chart and every row together.
+
+Below, tags sit under collapsible group headings with two right-aligned amount columns: the current month, then the comparison month in `ink.detail`, under one line of short month headings (a month from another year adds the year). Headings show a chevron and group spending; long-press a group for its options menu. Expanded rows show the tag's amounts and two thin bars: the current month in the tag's solid color, then the comparison month beneath it at 32% opacity. Group bars use `ink.detail`, with the comparison month at 45%. Both months share one zero-based scale by magnitude; tags and groups scale independently. A month with no amount draws no bar but keeps its place when the other month has one. Excluded tags and No tags have no bars. Each month heading carries a swatch of its bar. With Differentiate Without Color, comparison bars and their swatch are dashed at full strength. Sorting uses the current month only. Groups start expanded and preserve their state through navigation and folding. Ungrouped tags use the same disclosure behavior, and No tags follows with the same columns. Group creation/reordering remains in the toolbar, without a duplicate controls section at the bottom.
+
+When the columns do not fit (accessibility text sizes, long amounts) every line stacks its two amounts, each labelled with its month, and the headings disappear. VoiceOver names the month with every amount.
 
 Totals come from transactions counted once. Individual tags can overlap; their bars compare amounts rather than imply additive percentages of a whole.
 
@@ -458,13 +462,13 @@ The Transactions list uses `afTransactionList`, `afTransactionRow`, and `afTrans
 
 ### November 13 simplification
 
-No third columns remain. Tags lists have no separators, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; content adds no further trailing gutter inside it. Compact layouts with horizontal bars use a 16-point trailing gutter.
+No third columns remain. Tags lists have no separators between rows, compact row insets, and thin group spending bars on an independent group scale. All pills use an 11-point semibold caption, 20-point minimum visual height, and 6-point horizontal padding, while controls retain normal touch targets. The system reserves Duo's side-control area; content adds no further trailing gutter inside it. Compact layouts with horizontal bars use a 16-point trailing gutter.
 
 Compact transaction rows use one 28-point height across Recent transactions, Transactions, and tag/account histories, without extra row gaps. Merchant and tag typography stay unchanged; accessibility text sizes retain the larger stacked layout.
 
 Transaction detail uses a native medium/large bottom sheet at either width. Tag selection opens expanded with compact outlined selections and no separate circles or learning footer; larger collections remain scrollable. Consecutive transaction rows have exactly 8 points between their 20-point tag pills at the default text size.
 
-Tag and group lists share 32-point label rows, reduced to 8-point horizontal content gaps, with 4-point comparison bars. Group top spacing is 4 points. The picker uses 28-point choices with 4-point flow gaps, and tag flows in details also use 4-point gaps. Accessibility text sizes retain larger controls. Tag rows do not expose swipe actions: tap opens detail; long-press offers Edit tag and Delete tag.
+Tag and group lists share 32-point rows that include their bars, reduced to 8-point horizontal content gaps, with paired 3-point month bars 2 points apart. Group top spacing is 8 points. The picker uses 28-point choices with 4-point flow gaps, and tag flows in details also use 4-point gaps. Accessibility text sizes retain larger controls. Tag rows do not expose swipe actions: tap opens detail; long-press offers Edit tag and Delete tag.
 
 The compact pager uses a fixed 16-point rendering mask beyond the trailing content edge. It does not animate in or out or fade resting amounts. With Duo's vertical side bars, compact rows, charts and group headings share zero extra trailing inset, retaining the system safe area and the 16-point leading gutter; with horizontal bars they share a matching 16-point trailing gutter.
 

@@ -10,6 +10,8 @@ struct CategorySpendRow: Identifiable, Hashable, Sendable {
     let color: TagColor
     let amount: Decimal
     var includesInSpending: Bool = true
+    /// The whole comparison month. Only the Tags list fills this in.
+    var comparisonAmount: Decimal = 0
 
     var id: String { categoryID?.rawValue ?? "no-tags" }
     var pill: TagPillModel { TagPillModel(emoji: emoji, name: name, color: color) }

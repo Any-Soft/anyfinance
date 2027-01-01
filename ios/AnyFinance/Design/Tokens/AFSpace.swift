@@ -24,6 +24,12 @@ enum AFSpace {
     static let paymentMerchantWidth: CGFloat = 90
     static let paymentDateWidth: CGFloat = 42
     static let tagListRowHeight: CGFloat = 32
+    /// Label height above a pair of month bars, which fill the rest of `tagListRowHeight`.
+    static let tagListLabelHeight: CGFloat = tagListRowHeight - 2 * comparisonBarHeight - comparisonBarGap
+    /// Paired month bars under tags and groups, and their swatches in the month headings.
+    static let comparisonBarHeight: CGFloat = 3
+    static let comparisonBarGap: CGFloat = 2
+    static let comparisonSwatchWidth: CGFloat = 14
     static let tagPickerRowHeight: CGFloat = 28
     /// Tag pill: minimum height and horizontal padding.
     static let tagHeight: CGFloat = 20
