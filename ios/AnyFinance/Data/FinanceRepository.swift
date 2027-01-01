@@ -31,6 +31,14 @@ protocol FinanceRepository: Sendable {
     func deleteGroup(_ id: TagGroupID) async throws
     func reorderGroups(_ ids: [TagGroupID]) async throws
 
+    // MARK: Budgets (local; a monthly limit per tag, per tag group, and an optional overall one)
+
+    func budgets() async throws -> [Budget]
+    /// Creates the budget, or updates the one with the same id. Throws `BudgetValidationError` when invalid.
+    /// Returns the stored value.
+    @discardableResult func saveBudget(_ budget: Budget) async throws -> Budget
+    func deleteBudget(_ id: BudgetID) async throws
+
     // MARK: Tagging rules
 
     func rules() async throws -> [CategorizationRule]
@@ -58,6 +66,12 @@ extension FinanceRepository {
     func transactions() async throws -> [Transaction] {
         try await transactions(accountID: nil)
     }
+
+    // Budget defaults for repositories without budget storage (the in-memory demo repository): nothing is stored,
+    // and writes are accepted and dropped like the demo's other writes. `SwiftDataFinanceRepository` overrides all three.
+    func budgets() async throws -> [Budget] { [] }
+    @discardableResult func saveBudget(_ budget: Budget) async throws -> Budget { budget }
+    func deleteBudget(_ id: BudgetID) async throws {}
 
     /// Single-tag spelling of `setTags` (`nil` = no tags).
     func setCategory(_ categoryID: CategoryID?, source: CategorySource, for id: TransactionID) async throws {

@@ -378,7 +378,7 @@ actor FinanceDataStore {
     }
 
     /// Remove only SimpleFIN imports, including hidden duplicates and local transaction metadata.
-    /// Tags, groups, rules, merchant memory and other providers' data/connections remain.
+    /// Tags, groups, rules, budgets, merchant memory and other providers' data/connections remain.
     func removeSimpleFINData() throws {
         simpleFINSyncSessionID = UUID()
         do {
@@ -428,7 +428,7 @@ actor FinanceDataStore {
     }
 
     /// Deletes imports from all providers (institutions, accounts, snapshots, transactions and their tag
-    /// assignments) and the sync state. Tags, groups, rules and merchant memory are the user's own and stay.
+    /// assignments) and the sync state. Tags, groups, rules, budgets and merchant memory are the user's own and stay.
     func eraseSyncedData() throws {
         simpleFINSyncSessionID = UUID()
         for record in try modelContext.fetch(FetchDescriptor<TransactionDeletionRecord>()) { modelContext.delete(record) }

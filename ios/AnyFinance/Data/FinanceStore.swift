@@ -29,6 +29,9 @@ final class FinanceStore {
     private(set) var categories: [Category] = [] { didSet { activityRevision &+= 1 } }
     private(set) var groups: [TagGroup] = []
     private(set) var rules: [CategorizationRule] = []
+    /// Monthly budgets (overall, per group, per tag), in `Budget.ordered` order. Measure them with `BudgetCalculator`
+    /// over `transactions`, which already leaves hidden accounts out.
+    private(set) var budgets: [Budget] = []
     /// Every owned account, hidden ones included. Net worth and the default lists use `accounts`.
     private(set) var allAccounts: [Account] = [] { didSet { activityRevision &+= 1 } }
     /// Keep hidden-account history in memory for edits, sync and immediate unhiding.
@@ -83,13 +86,17 @@ final class FinanceStore {
             async let loadedRules = repository.rules()
             // Links are a side table: if they can't be read the rest of the data still loads.
             async let loadedLinks = (try? await repository.splitwiseLinks()) ?? []
+            // Budgets are a side table too.
+            async let loadedBudgets = (try? await repository.budgets()) ?? []
             let (c, g, a, t, h, r) = try await (loadedCategories, loadedGroups, loadedAccounts, loadedTransactions, loadedHistory, loadedRules)
             let links = await loadedLinks
+            let loadedBudgetList = await loadedBudgets
             // The source may have been switched while loading; drop a stale result.
             guard source == dataSource else { return }
             categories = c
             groups = g
             rules = RuleEngine.ordered(r)
+            budgets = Budget.ordered(loadedBudgetList)
             allAccounts = a
             allTransactions = t
             netWorthHistory = h
@@ -265,6 +272,7 @@ final class FinanceStore {
         categories.removeAll { $0.id == id }
         for index in rules.indices { rules[index].categoryIDs.removeAll { $0 == id.rawValue } }
         rules.removeAll { !$0.hasAction }
+        budgets.removeAll { $0.target == .tag(id) }
         for index in allTransactions.indices where allTransactions[index].tags.contains(where: { $0.tagID == id }) {
             allTransactions[index].tags.removeAll { $0.tagID == id }
             if allTransactions[index].tags.isEmpty { allTransactions[index].tagsAreUserSet = false }
@@ -298,6 +306,7 @@ final class FinanceStore {
     /// Deleting a group never deletes its tags: they become ungrouped.
     func deleteGroup(_ id: TagGroupID) {
         groups.removeAll { $0.id == id }
+        budgets.removeAll { $0.target == .group(id) }
         for index in categories.indices where categories[index].groupID == id { categories[index].groupID = nil }
         let repository = self.repository
         Task { try? await repository.deleteGroup(id) }
@@ -341,6 +350,25 @@ final class FinanceStore {
         } else {
             rules = RuleEngine.ordered(try await repository.rules())
         }
+    }
+
+    // MARK: Budgets (persist before publishing, like rules)
+
+    /// Creates or updates a budget by id. Validation runs here and again in the data store; a failed save leaves
+    /// the published budgets unchanged.
+    func saveBudget(_ budget: Budget) async throws {
+        try budget.validate(existing: budgets, tagIDs: Set(categories.map(\.id)), groupIDs: Set(groups.map(\.id)))
+        let source = dataSource
+        let saved = try await repository.saveBudget(budget)
+        guard source == dataSource else { return }
+        budgets = Budget.ordered(budgets.filter { $0.id != saved.id } + [saved])
+    }
+
+    func deleteBudget(_ id: BudgetID) async throws {
+        let source = dataSource
+        try await repository.deleteBudget(id)
+        guard source == dataSource else { return }
+        budgets.removeAll { $0.id == id }
     }
 
     /// New display order for groups (ids listed first, in order).

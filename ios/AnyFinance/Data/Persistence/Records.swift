@@ -14,6 +14,7 @@ import SwiftData
 //   CategoryRecord.id / RuleRecord.id   local ids (categories and rules never come from SimpleFIN)
 //   TagGroupRecord.id              local id
 //   TransactionTagRecord.assignmentKey   "<transaction uniqueKey>|<tag id>": one row per tag on a transaction
+//   BudgetRecord.id                local id; `targetKey` ("overall" / "tag:<id>" / "group:<id>") is one per store
 
 @Model
 final class InstitutionRecord {
