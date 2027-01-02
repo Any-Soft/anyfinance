@@ -12,13 +12,28 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["monthly-spending-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
-        if app.frame.height > app.frame.width {
-            let brand = app.staticTexts["sidebar-brand"]
-            XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
-            XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
-            XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
-            XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
+        // The app's own frame can keep the portrait size on the unfolded Duo; measure the window that holds the layout.
+        let window = app.windows.containing(.scrollView, identifier: "regular-sidebar").firstMatch
+        let brand = app.staticTexts["sidebar-brand"]
+        let filter = app.buttons["Filter"]
+        XCTAssertTrue(filter.isHittable, app.debugDescription)
+        XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
+        // Only vertical bars put the page title in the content, whatever the orientation. Filter then sits down the
+        // side bar, so the brand lines up with that heading; a horizontal bar keeps Filter level with the brand.
+        let heading = app.staticTexts["content-page-title"]
+        if heading.exists {
+            XCTAssertEqual(heading.label, "Dashboard")
+            XCTAssertGreaterThanOrEqual(heading.frame.minX, sidebar.frame.maxX)
+            XCTAssertLessThanOrEqual(heading.frame.maxY, chart.frame.minY)
+            // The heading's frame includes its padding, so its center is a few points above the brand's.
+            XCTAssertEqual(brand.frame.midY, heading.frame.midY, accuracy: 10, app.debugDescription)
+            XCTAssertLessThanOrEqual(chart.frame.maxX, filter.frame.minX, "The chart runs under the side bar.")
+        } else {
+            XCTAssertEqual(brand.frame.midY, filter.frame.midY, accuracy: 10, app.debugDescription)
+            XCTAssertLessThanOrEqual(filter.frame.maxY, chart.frame.minY)
         }
+        XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
+        XCTAssertGreaterThanOrEqual(window.frame.maxX - chart.frame.maxX, 15, app.debugDescription)
         let summary = app.descendants(matching: .any)["spending-summary"]
         let original = summary.value as? String
         let scrubStart = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55))
@@ -47,10 +62,27 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertEqual(try menu().value as? String, name)
         XCTAssertNotEqual(summary.value as? String, original)
         app.buttons["sidebar-tags"].tap()
-        XCTAssertEqual(try menu().value as? String, name)
+        // The pager reorders its pages once the scroll settles, so a match held by index can go stale mid-scan.
+        // Find the menu through the Tags list instead; every poll resolves it again.
+        let tagsMenu = app.collectionViews.containing(.any, identifier: "tags-comparison-total")
+            .buttons.matching(identifier: "spending-comparison-month").firstMatch
+        XCTAssertTrue(waitUntilHittable(tagsMenu), app.debugDescription)
+        XCTAssertEqual(tagsMenu.value as? String, name)
         app.buttons["tag-row-CAT-mock-dining"].tap()
         XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
-        XCTAssertEqual(try menu().value as? String, name)
+        // The push removes the Tags list, which leaves the detail's menu as the only match.
+        XCTAssertTrue(tagsMenu.waitForNonExistence(timeout: 3), app.debugDescription)
+        let detailMenu = menus.firstMatch
+        XCTAssertTrue(waitUntilHittable(detailMenu), app.debugDescription)
+        XCTAssertEqual(detailMenu.value as? String, name)
+    }
+
+    /// Checks `exists` first, because reading `isHittable` on a missing element can fail the test.
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element
+        )
+        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
     }
 
     func testExpandedPagesCycleInBothDirections() {
