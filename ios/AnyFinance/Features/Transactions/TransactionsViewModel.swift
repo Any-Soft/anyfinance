@@ -358,6 +358,22 @@ final class TransactionsViewModel {
 
     func setNotes(_ notes: String, for id: TransactionID) async throws { try await store.setNotes(notes, for: id) }
 
+    /// Starts a date edit from the saved date; nil when the transaction is gone.
+    func dateDraft(for id: TransactionID) -> TransactionDateDraft? {
+        guard let transaction = store.transaction(id) else { return nil }
+        return TransactionDateDraft(
+            id: id, savedDate: transaction.postedDate, originalDate: transaction.bankDate,
+            originalDateText: transaction.bankDate.map {
+                Self.formattedDate($0, now: now(), calendar: calendar, locale: locale)
+            },
+            calendar: calendar, locale: locale
+        )
+    }
+
+    func saveDate(_ draft: TransactionDateDraft) async throws {
+        try await store.setDateOverride(draft.dateOverride, for: draft.id)
+    }
+
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws {
         try await store.setTransactionKind(kind, for: id)
     }

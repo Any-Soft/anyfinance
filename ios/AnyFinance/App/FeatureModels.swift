@@ -11,12 +11,14 @@ struct FeatureModels {
     let recurring: RecurringViewModel
     let search: SearchViewModel
 
-    /// `now`, `calendar` and `locale` default to the device's, as before. Snapshot tests pass fixed ones so "this
-    /// month", TODAY / YESTERDAY headers and month names never drift with the date, time zone or region.
+    /// `now` and `locale` default to the device's, `calendar` to the store's, so days group where the store put them.
+    /// Snapshot tests pass fixed ones so "this month", TODAY / YESTERDAY headers and month names never drift with the
+    /// date, time zone or region.
     init(
         store: FinanceStore, appState: AppState, splitwise: SplitwiseController? = nil,
-        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+        now: @escaping () -> Date = { Date() }, calendar: Calendar? = nil, locale: Locale = .current
     ) {
+        let calendar = calendar ?? store.calendar
         dashboard = DashboardViewModel(store: store, appState: appState, now: now, calendar: calendar, locale: locale)
         transactions = TransactionsViewModel(
             store: store, appState: appState, splitwise: splitwise, handoff: UIKitSplitwiseHandoff(),

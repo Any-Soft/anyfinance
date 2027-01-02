@@ -23,10 +23,12 @@ final class SavedFilterStore {
     private(set) var filters: [SavedTransactionFilter] = []
     private(set) var loadError: String?
     private let defaults: UserDefaults?
+    private let calendar: Calendar
     static let storageKey = "savedTransactionFilters.v1"
 
-    init(defaults: UserDefaults? = nil) {
+    init(defaults: UserDefaults? = nil, calendar: Calendar = .current) {
         self.defaults = defaults
+        self.calendar = calendar
         if let data = defaults?.data(forKey: Self.storageKey) {
             do {
                 filters = try JSONDecoder().decode([SavedTransactionFilter].self, from: data)
@@ -42,7 +44,7 @@ final class SavedFilterStore {
 
     @discardableResult
     func save(name: String, filter: TransactionFilter, replacing id: UUID? = nil) throws -> SavedTransactionFilter {
-        guard filter.isActive, filter.hasValidBounds else { throw Failure.emptyFilter }
+        guard filter.isActive, filter.hasValidBounds(calendar: calendar) else { throw Failure.emptyFilter }
         let name = try validatedName(name, excluding: id)
         var updated = filters
         let saved = SavedTransactionFilter(id: id ?? UUID(), name: name, filter: filter)

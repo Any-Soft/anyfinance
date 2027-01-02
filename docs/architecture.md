@@ -307,6 +307,16 @@ AI eligibility is stored as optional `TransactionRecord.aiTaggingPending` (legac
 Rule precedence uses `RuleEngine.ordered`: unranked/new rules first (newest creation date, then stable ID), followed by explicit priorities. A drag ranks the complete current rule list atomically; stale/duplicate/missing IDs are rejected. The optional SwiftData priority preserves old stores. Reordering alone changes future matching and previews, not historical tags. Saving an existing rule preserves its current stored priority even if its editor draft predates a drag. RulesView keeps a temporary display order while persistence completes and restores the previous order on failure. SimpleFIN, Plaid and Wallet share this precedence.
 
 
+### Transaction date overrides
+
+Tapping the date in the transaction sheet opens `TransactionDateEditor`, which edits a `TransactionDateDraft` and saves through `TransactionsViewModel` → `FinanceStore` → repository → data store, publishing only after the save succeeds. `TransactionRecord.dateOverride` holds the chosen day as `yyyy-MM-dd` (`CalendarDay`); nil uses the bank's date, and the optional attribute migrates lightly. `TransactionRecord.postedDate` remains the bank's date, so provider refreshes and pending pruning work as before. Plaid carries the override through pending-to-posted replacement.
+
+The chosen day becomes `Transaction.postedDate` at noon, so grouping, totals, filters, recurring matching and the sheet all use it. `FinanceStore.calendar` is fixed for the session and is the default for every view model; the store resolves overrides in its time zone on each load and edit, so a reload after the device changes time zone keeps the chosen day. The filter and manual Splitwise date pickers and the Recurring payment and calendar day labels use the same calendar.
+
+`Transaction.dateOverride` stays set, with the bank's date in `Transaction.bankDate`, until the user clears it. If a sync moves the bank's date onto the chosen day, the editor still shows the original date and offers Reset to Original. Reset saves nil, so it restores the bank's latest date even if a sync changed it while the editor was open. A day picked in the calendar is always an explicit choice, even when it is the bank's own day; only Reset to Original clears the override.
+
+Date edits are never sent to SimpleFIN, Plaid or Wallet, and never change an existing Splitwise expense. When the user starts Add to Splitwise, the new expense is prefilled with the chosen date, in both the API and the copy and open paths.
+
 ### Transaction type overrides — November 15, 2026
 
 `TransactionTypePicker` writes through `TransactionsViewModel` → `FinanceStore` → repository → data store. Saves complete before the observable transaction kind changes. A missing record fails without publishing. `TransactionRecord.kindIsUserSet` defaults to false for lightweight migration. Type edits invalidate outstanding AI tag revisions and preserve tags, notes and amounts. `AmountKind(transactionKind:)` separates transfer amount presentation from tag pills.

@@ -12,15 +12,15 @@ struct TransactionFilterSheet: View {
     @State private var filterName = ""
     @State private var errorMessage: String?
 
-    init(filter: TransactionFilter, savedFilter: SavedTransactionFilter? = nil) {
-        _draft = State(initialValue: TransactionFilterDraft(savedFilter?.filter ?? filter))
+    init(filter: TransactionFilter, savedFilter: SavedTransactionFilter? = nil, calendar: Calendar) {
+        _draft = State(initialValue: TransactionFilterDraft(savedFilter?.filter ?? filter, calendar: calendar))
         _editingID = State(initialValue: savedFilter?.id)
     }
 
     private var matchingCount: Int {
         guard let filter = draft.filter else { return 0 }
         let categories = store.categoryLookup
-        return store.transactions.filter { filter.matches($0, categories: categories) }.count
+        return store.transactions.filter { filter.matches($0, categories: categories, calendar: draft.calendar) }.count
     }
 
     var body: some View {
@@ -29,7 +29,7 @@ struct TransactionFilterSheet: View {
                 SettingsSection {
                     NavigationLink {
                         SavedFiltersView { saved in
-                            draft = TransactionFilterDraft(saved.filter, locale: draft.locale)
+                            draft = TransactionFilterDraft(saved.filter, calendar: draft.calendar, locale: draft.locale)
                             editingID = saved.id
                         }
                     } label: {
@@ -137,6 +137,8 @@ struct TransactionFilterSheet: View {
                         selectionLabel("Dates", count: (draft.selection.startDate == nil ? 0 : 1) + (draft.selection.endDate == nil ? 0 : 1))
                     }
                     .tint(AFColor.controlOn)
+                    .environment(\.calendar, draft.calendar)
+                    .environment(\.timeZone, draft.calendar.timeZone)
                     .afSettingsContentRow()
                 } footer: {
                     if let message = draft.validationMessage {
@@ -152,7 +154,7 @@ struct TransactionFilterSheet: View {
                     // on iPhone Duo (folded, and unfolded landscape) both of those are laid out partway up the
                     // sheet, over the form rows. As a row it never covers content on any device.
                     Button {
-                        draft = TransactionFilterDraft(.all, locale: draft.locale)
+                        draft = TransactionFilterDraft(.all, calendar: draft.calendar, locale: draft.locale)
                         editingID = nil
                     } label: {
                         Label("Reset filters", systemImage: "arrow.counterclockwise")

@@ -39,6 +39,7 @@ struct MockFinanceRepository: FinanceRepository {
     /// Demo data is read-only; `FinanceStore` keeps every in-memory change for the session.
     func setTags(_ ids: [CategoryID], source: CategorySource, for id: TransactionID) async throws {}
     func setNotes(_ notes: String?, for id: TransactionID) async throws {}
+    func setDateOverride(_ day: CalendarDay?, for id: TransactionID) async throws {}
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws {}
     func deleteTransaction(_ id: TransactionID) async throws {}
     func saveTag(_ tag: Category) async throws {}

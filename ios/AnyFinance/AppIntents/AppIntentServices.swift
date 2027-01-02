@@ -24,13 +24,13 @@ final class AppIntentServices {
     init(
         store: FinanceStore, connection: ConnectionController,
         recurringDefaults: UserDefaults? = RecurringViewModel.savedPreferences,
-        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+        now: @escaping () -> Date = { Date() }, calendar: Calendar? = nil, locale: Locale = .current
     ) {
         self.store = store
         self.connection = connection
         self.recurringDefaults = recurringDefaults
         self.now = now
-        self.calendar = calendar
+        self.calendar = calendar ?? store.calendar
         self.locale = locale
     }
 

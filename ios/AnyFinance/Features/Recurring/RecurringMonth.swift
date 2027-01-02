@@ -37,7 +37,7 @@ struct RecurringSeries: Identifiable {
         for charge in posted.values {
             if charge.postedDate >= month.start, charge.postedDate < month.end {
                 let row = TransactionRowModel(charge, categories: categories, accountName: accountName)
-                result.append(RecurringPayment(series: self, date: charge.postedDate, transaction: charge, row: row))
+                result.append(RecurringPayment(series: self, date: charge.postedDate, transaction: charge, row: row, calendar: calendar))
             }
         }
         // Past months are actuals only. A charge posted just across a month boundary settles
@@ -51,7 +51,7 @@ struct RecurringSeries: Identifiable {
         forecast.amountKind = .balance
         for due in schedule.dates(in: month, calendar: calendar) where posted[due] == nil {
             guard due >= calendar.startOfDay(for: firstChargeDate) else { continue }
-            result.append(RecurringPayment(series: self, date: due, transaction: nil, row: forecast))
+            result.append(RecurringPayment(series: self, date: due, transaction: nil, row: forecast, calendar: calendar))
         }
         return result
     }
@@ -62,6 +62,7 @@ struct RecurringPayment: Identifiable {
     let date: Date
     let transaction: Transaction?
     let row: TransactionRowModel
+    let calendar: Calendar
 
     struct ID: Hashable {
         let key: RecurringKey
@@ -69,9 +70,9 @@ struct RecurringPayment: Identifiable {
     }
     var id: ID { ID(key: series.key, date: date) }
     var amount: Decimal { row.amount.magnitude }
-    var dateLabel: String { date.formatted(.dateTime.month(.abbreviated).day()) }
+    var dateLabel: String { date.formatted(calendar.dateStyle.month(.abbreviated).day()) }
     var amountLabel: String { series.money(amount) }
-    var fullDateLabel: String { date.formatted(.dateTime.weekday(.wide).month(.wide).day()) }
+    var fullDateLabel: String { date.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day()) }
     var averageLabel: String {
         let count = series.history.count
         return series.schedule.frequency == .monthly
@@ -87,7 +88,11 @@ struct RecurringMonth {
         let isToday: Bool
         let hasPaid: Bool
         let hasUpcoming: Bool
-        var label: String { date?.formatted(.dateTime.day()) ?? "" }
+        let calendar: Calendar
+        var label: String { date?.formatted(calendar.dateStyle.day()) ?? "" }
+        var fullDateLabel: String {
+            date?.formatted(calendar.dateStyle.weekday(.wide).month(.wide).day().year()) ?? ""
+        }
     }
 
     /// One calendar row: always seven days, blank before the 1st and after the last day of the month.
@@ -106,12 +111,13 @@ struct RecurringMonth {
     let suggestions: [RecurringSeries]
     let weekdays: [String]
     let days: [Day]
+    private let calendar: Calendar
 
     var weeks: [Week] {
         stride(from: 0, to: days.count, by: 7).map { start in
             Week(id: start / 7, days: (start..<(start + 7)).map { index in
                 index < days.count ? days[index]
-                    : Day(id: index, date: nil, isToday: false, hasPaid: false, hasUpcoming: false)
+                    : Day(id: index, date: nil, isToday: false, hasPaid: false, hasUpcoming: false, calendar: calendar)
             })
         }
     }
@@ -126,6 +132,7 @@ struct RecurringMonth {
 
     init(series: [RecurringSeries], month: DateInterval, selectedCurrency: String?, today: Date, calendar: Calendar,
          categories: [CategoryID: Category]) {
+        self.calendar = calendar
         start = month.start
         isPast = month.end <= today
         let codes = Set(series.map(\.key.currency))
@@ -154,7 +161,13 @@ struct RecurringMonth {
         days = (0..<(blanks + count)).map { index in
             let date = index < blanks ? nil : calendar.date(byAdding: .day, value: index - blanks, to: month.start)
             return Day(id: index, date: date, isToday: date == calendar.startOfDay(for: today),
-                       hasPaid: date.map(paidDates.contains) ?? false, hasUpcoming: date.map(futureDates.contains) ?? false)
+                       hasPaid: date.map(paidDates.contains) ?? false, hasUpcoming: date.map(futureDates.contains) ?? false,
+                       calendar: calendar)
         }
     }
+}
+
+private extension Calendar {
+    /// Formats dates on this calendar's days instead of the device's current time zone.
+    var dateStyle: Date.FormatStyle { Date.FormatStyle(calendar: self, timeZone: timeZone) }
 }

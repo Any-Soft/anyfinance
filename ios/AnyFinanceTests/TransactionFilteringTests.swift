@@ -79,6 +79,25 @@ struct TransactionFilteringTests {
         #expect(german.filter?.minimumAmount == Decimal(string: "6.75"))
     }
 
+    /// Both times are November 12 in the draft's calendar. The device's zone must not split them into two days.
+    @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    @MainActor func dateRangeUsesTheSessionCalendar(zone: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 12)))
+        var draft = TransactionFilterDraft(.all, calendar: calendar)
+        draft.selection.startDate = day.addingTimeInterval(23 * 3600)
+        draft.selection.endDate = day.addingTimeInterval(3600)
+        let filter = try #require(draft.filter)
+        #expect(filter.matches(VMFixture.tx("same", day, dollars: -1), calendar: calendar))
+        #expect(!filter.matches(VMFixture.tx("before", day.addingTimeInterval(-1), dollars: -1), calendar: calendar))
+        let store = SavedFilterStore(calendar: calendar)
+        let saved = try store.save(name: "One day", filter: filter)
+        try store.rename(saved.id, to: "Renamed")
+        draft.selection.endDate = day.addingTimeInterval(-1)
+        #expect(draft.filter == nil)
+    }
+
     @Test @MainActor func dashboardAndTransactionsShareTheSameSelection() {
         let transactions = [
             VMFixture.tx("current", VMFixture.date(2026, 11, 5), dollars: -100, category: VMFixture.dining, merchant: "Coffee"),

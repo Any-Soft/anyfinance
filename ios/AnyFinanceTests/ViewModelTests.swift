@@ -76,7 +76,7 @@ enum VMFixture {
         FinanceStore(snapshot: MockData.Snapshot(
             categories: [dining, groceries, income, unusedTag], groups: [], accounts: accounts,
             transactions: transactions, netWorthHistory: history
-        ))
+        ), calendar: calendar)
     }
 }
 

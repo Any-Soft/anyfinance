@@ -26,7 +26,7 @@ struct RootView: View {
     init(
         store: FinanceStore, splitwise: SplitwiseController? = nil, prepare: (@MainActor () async -> Void)? = nil,
         appState: AppState? = nil,
-        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+        now: @escaping () -> Date = { Date() }, calendar: Calendar? = nil, locale: Locale = .current
     ) {
         // Demo mode stays in memory, like the other local preferences.
         let state = appState ?? AppState(defaults: DemoMode.isEnabled ? nil : .standard)
@@ -115,6 +115,7 @@ struct RootView: View {
 struct AdaptiveShell: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AppState.self) private var appState
+    @Environment(FinanceStore.self) private var store
     @Environment(RecurringViewModel.self) private var recurring
     @Environment(TagsViewModel.self) private var tags
     @Environment(TransactionsViewModel.self) private var transactions
@@ -137,7 +138,7 @@ struct AdaptiveShell: View {
         .environment(\.horizontalSizeClass, resolved)
         .sheet(isPresented: $appState.isTransactionFilterPresented, onDismiss: { appState.savedFilterEditorID = nil }) {
             TransactionFilterSheet(filter: appState.transactionFilter,
-                                   savedFilter: filterEditorPreset)
+                                   savedFilter: filterEditorPreset, calendar: store.calendar)
         }
         .sheet(isPresented: $appState.isSearchPresented, onDismiss: appState.completeSearchDismissal) { GlobalSearchSheet() }
         .sheet(item: $recurring.selectedPayment) { RecurringPaymentSheet(payment: $0) }

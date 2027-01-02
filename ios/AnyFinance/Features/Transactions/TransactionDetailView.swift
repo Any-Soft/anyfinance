@@ -11,6 +11,7 @@ struct TransactionDetailView: View {
     @Environment(RecurringViewModel.self) private var recurring
     @State private var scheduleEditor: RecurringSeries?
     @State private var isEditingTags = false
+    @State private var dateDraft: TransactionDateDraft?
     @State private var ruleEditor: RuleEditorTarget?
     @State private var splitwiseSheet: SplitwiseAddSheet?
     @State private var confirmingAddAgain = false
@@ -66,6 +67,7 @@ struct TransactionDetailView: View {
         .sheet(isPresented: $isEditingTags) {
             TagPickerSheet(id: id, picker: viewModel.tagPicker(for: id))
         }
+        .sheet(item: $dateDraft) { TransactionDateEditor(draft: $0) }
         .sheet(item: $scheduleEditor) { PaymentScheduleEditor(series: $0) }
         .sheet(item: $ruleEditor) { RuleEditorSheet(target: $0) }
         .sheet(item: $splitwiseSheet) { sheet in
@@ -142,9 +144,7 @@ struct TransactionDetailView: View {
     private func summary(_ detail: TransactionDetailModel) -> some View {
         VStack(alignment: .leading, spacing: AFSpace.s4) {
             HStack(alignment: .firstTextBaseline, spacing: AFSpace.s8) {
-                Label(detail.dateText, systemImage: AFSymbol.calendar)
-                    .font(AFFont.subhead.weight(.regular))
-                    .fixedSize(horizontal: false, vertical: true)
+                dateButton(detail)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if detail.isPending {
                     Label("Pending", systemImage: AFSymbol.pending)
@@ -166,6 +166,25 @@ struct TransactionDetailView: View {
                     .accessibilityIdentifier("transaction-detail-amount")
             }
         }
+    }
+
+    /// Reads as plain text. The tap area extends past the line of text without moving anything around it.
+    private func dateButton(_ detail: TransactionDetailModel) -> some View {
+        Button {
+            dateDraft = viewModel.dateDraft(for: id)
+        } label: {
+            Label(detail.dateText, systemImage: AFSymbol.calendar)
+                .font(AFFont.subhead.weight(.regular))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, AFSpace.s12)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, -AFSpace.s12)
+        .accessibilityLabel("Transaction date")
+        .accessibilityValue(detail.dateText)
+        .accessibilityHint("Changes the date")
+        .accessibilityIdentifier("transaction-date")
     }
 
     /// Keep both controls intact when a long account name or larger text needs a second row.

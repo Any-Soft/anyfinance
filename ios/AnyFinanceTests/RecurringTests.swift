@@ -71,6 +71,28 @@ struct RecurringTests {
         }
     }
 
+    /// Days start at midnight in the model's calendar, which is another day in at least one of the device's zones.
+    @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    func dateLabelsUseTheModelsCalendar(zone: String) throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        func noon(_ month: Int) throws -> Date {
+            try #require(calendar.date(from: DateComponents(year: 2026, month: month, day: 22, hour: 12)))
+        }
+        let charges = try [10, 9, 8].map { F.tx("m\($0)", try noon($0), dollars: -50, merchant: "Water Utility") }
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 12, hour: 12)))
+        let vm = RecurringViewModel(store: F.store(transactions: charges), calendar: calendar, now: { today })
+        let suggestion = try #require(vm.month().suggestions.first)
+        vm.save(suggestion, schedule: suggestion.schedule)
+        let month = vm.month()
+        let payment = try #require(month.upcoming.first)
+        #expect(payment.dateLabel.contains("22"))
+        #expect(payment.fullDateLabel.contains("22"))
+        let days = month.days.filter { $0.date != nil }
+        #expect(days.map(\.label) == (1...30).map { $0.formatted() })
+        #expect(days.first(where: \.isToday)?.fullDateLabel.contains("12") == true)
+    }
+
     @Test func upcomingRowsUseTheLastMatchingTagsAndPaidRowsKeepTheirOwn() throws {
         var sample = monthly
         sample[0].setManualTags([F.dining.id, F.groceries.id])

@@ -34,11 +34,11 @@ struct TransactionFilter: Hashable, Codable, Sendable {
     }
 
     var isActive: Bool { activeCount > 0 }
-    var hasValidBounds: Bool {
+    func hasValidBounds(calendar: Calendar = .current) -> Bool {
         if let minimumAmount, minimumAmount < 0 { return false }
         if let maximumAmount, maximumAmount < 0 { return false }
         if let minimumAmount, let maximumAmount, minimumAmount > maximumAmount { return false }
-        if let startDate, let endDate, Calendar.current.startOfDay(for: startDate) > Calendar.current.startOfDay(for: endDate) { return false }
+        if let startDate, let endDate, calendar.startOfDay(for: startDate) > calendar.startOfDay(for: endDate) { return false }
         return true
     }
     var title: String {

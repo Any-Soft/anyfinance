@@ -90,6 +90,31 @@ struct PlaidSyncTests {
         #expect(ai.calls == 1)
     }
 
+    @Test func chosenDateSurvivesPendingReplacementAndLaterSync() async throws {
+        let rig = try PlaidRig()
+        let item = try await rig.linkItem()
+        try rig.server.enqueue("/transactions/sync", "plaid_sync_pending")
+        try await rig.service.syncItem(item, trigger: .launch, now: rig.clock.now)
+        let pending = try #require(try await rig.dataStore.transactions(accountID: nil).first)
+        let chosen = try #require(CalendarDay(storage: "2026-10-31"))
+        try await rig.dataStore.setDateOverride(chosen, forTransactionKey: pending.id.rawValue)
+        for _ in 0..<2 {
+            try rig.server.enqueue("/transactions/sync", "plaid_sync_posted")
+            try await rig.service.syncItem(item, trigger: .launch, now: rig.clock.now)
+            let rows = try await rig.dataStore.transactions(accountID: nil)
+            #expect(rows.count == 1)
+            let posted = try #require(rows.first)
+            #expect(!posted.isPending)
+            #expect(CalendarDay(posted.postedDate) == chosen)
+            #expect(posted.bankDate == PlaidDate.parse("2026-11-05"))
+        }
+        let posted = try #require(try await rig.dataStore.transactions(accountID: nil).first)
+        try await rig.dataStore.setDateOverride(nil, forTransactionKey: posted.id.rawValue)
+        let restored = try #require(try await rig.dataStore.transactions(accountID: nil).first)
+        #expect(restored.postedDate == PlaidDate.parse("2026-11-05"))
+        #expect(restored.bankDate == nil)
+    }
+
     @Test func multiTagRuleAndAttributionSurvivePendingToPosted() async throws {
         let rig = try PlaidRig()
         let item = try await rig.linkItem()

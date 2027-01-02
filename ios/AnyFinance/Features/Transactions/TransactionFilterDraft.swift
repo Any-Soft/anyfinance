@@ -5,10 +5,12 @@ struct TransactionFilterDraft {
     var selection: TransactionFilter
     var minimumText: String
     var maximumText: String
+    let calendar: Calendar
     let locale: Locale
 
-    init(_ selection: TransactionFilter, locale: Locale = .current) {
+    init(_ selection: TransactionFilter, calendar: Calendar = .current, locale: Locale = .current) {
         self.selection = selection
+        self.calendar = calendar
         self.locale = locale
         minimumText = selection.minimumAmount?.formatted(.number.grouping(.never).locale(locale)) ?? ""
         maximumText = selection.maximumAmount?.formatted(.number.grouping(.never).locale(locale)) ?? ""
@@ -25,7 +27,7 @@ struct TransactionFilterDraft {
             return "Maximum amount must be at least the minimum."
         }
         if let start = selection.startDate, let end = selection.endDate,
-           Calendar.current.startOfDay(for: start) > Calendar.current.startOfDay(for: end) {
+           calendar.startOfDay(for: start) > calendar.startOfDay(for: end) {
             return "End date must be on or after the start date."
         }
         return nil
