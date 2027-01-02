@@ -79,6 +79,8 @@ struct RegularShell: View {
                         }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Beside the sidebar the whole stack resizes; it takes its new frame at once, like an inset page.
+                .withoutSidebarAnimation(value: appState.isSidebarHidden)
             }
         }
         .background(AFColor.bgCanvas)
@@ -108,10 +110,22 @@ private struct SidebarInset: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // No geometry group here: it passes every intermediate width down, and the pager's page offsets are multiples
-            // of that width, so its scroll offset can trail by a frame and show a neighboring page.
             .padding(.leading, isActive && !appState.isSidebarHidden ? width : 0)
             // A pushed page slides in with its inset; keep that strip on the canvas color.
             .background(AFColor.bgCanvas)
+            // Outside the padding, so the inset itself changes in one step.
+            .withoutSidebarAnimation(value: appState.isSidebarHidden)
+    }
+}
+
+private extension View {
+    /// On a sidebar toggle only the sidebar slides; this content takes its final width in a single layout. The pager's
+    /// page offsets are multiples of its width, so an animated width (or a geometry group, which passes every
+    /// intermediate width down) can leave it between two pages. Other animations are unaffected.
+    func withoutSidebarAnimation(value isSidebarHidden: Bool) -> some View {
+        transaction(value: isSidebarHidden) {
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
     }
 }

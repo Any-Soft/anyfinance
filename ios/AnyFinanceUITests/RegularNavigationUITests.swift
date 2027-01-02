@@ -276,6 +276,9 @@ final class RegularNavigationUITests: XCTestCase {
             XCTAssertEqual(try toggle().label, isHidden ? "Show Sidebar" : "Hide Sidebar")
             XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
             XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
+            // The pager rests on the whole page, not between two pages.
+            XCTAssertGreaterThanOrEqual(chart.frame.minX, isHidden ? app.frame.minX : sidebar.frame.maxX)
+            XCTAssertLessThanOrEqual(chart.frame.maxX, app.frame.maxX)
         }
         XCTAssertEqual(row.frame.minX, shownLeading, accuracy: 1)
 

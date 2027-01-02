@@ -64,10 +64,16 @@ struct PrimaryPager: View {
                 .padding(.trailing, -fadeWidth)
                 .onScrollGeometryChange(for: PageScrollSample.self) { scroll in
                     let offset = scroll.containerSize.width > 0 ? scroll.contentOffset.x / scroll.containerSize.width : 0
-                    return PageScrollSample(progress: PageCycle.normalized(CGFloat(pages[0].pageIndex) + offset), leadingPage: pages[0])
-                } action: { _, sample in
+                    return PageScrollSample(
+                        progress: PageCycle.normalized(CGFloat(pages[0].pageIndex) + offset), leadingPage: pages[0],
+                        containerWidth: scroll.containerSize.width, contentWidth: scroll.contentSize.width
+                    )
+                } action: { old, sample in
                     let value = sample.progress
-                    if let destination = centeringOn {
+                    // The scroll view now has its new size, so this anchor cannot use the old page width.
+                    let resized = old.containerWidth != sample.containerWidth || old.contentWidth != sample.contentWidth
+                    if resized { anchorSelection(reader) }
+                    if let destination = centeringOn ?? (resized ? appState.destination : nil) {
                         // Ignore the old offset during the layout change; keep the title and selection still.
                         let delta = abs(value - CGFloat(destination.pageIndex))
                         guard min(delta, CGFloat(Destination.pages.count) - delta) < 0.001 else { return }
@@ -75,13 +81,7 @@ struct PrimaryPager: View {
                     }
                     progress.update(value)
                 }
-                .onChange(of: pages) { _, _ in
-                    var transaction = SwiftUI.Transaction(animation: nil)
-                    transaction.disablesAnimations = true
-                    withTransaction(transaction) {
-                        reader.scrollTo(appState.destination, anchor: .leading)
-                    }
-                }
+                .onChange(of: pages) { _, _ in anchorSelection(reader) }
                 .onScrollPhaseChange { _, phase in
                     scrollPhase = phase
                     if phase == .idle { centerSelection() }
@@ -95,12 +95,21 @@ struct PrimaryPager: View {
                     // Folding can create the pager before its final safe-area width is known.
                     // Re-anchor after every width change so the old offset cannot land between pages.
                     centerSelection()
-                    reader.scrollTo(appState.destination, anchor: .leading)
+                    anchorSelection(reader)
                 }
             }
         }
         .ignoresSafeArea(.container, edges: sizeClass == .compact ? [.top, .bottom] : .bottom)
         .background(AFColor.bgCanvas)
+    }
+
+    /// Puts the selected page at the leading edge at once, without a scroll animation.
+    private func anchorSelection(_ reader: ScrollViewProxy) {
+        var transaction = SwiftUI.Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            reader.scrollTo(appState.destination, anchor: .leading)
+        }
     }
 
     private func centerSelection() {
@@ -135,10 +144,13 @@ extension EnvironmentValues {
     @Entry var pageBottomBarRegion: CGFloat = 0
 }
 
-/// Include the ordering so the observer runs after a reorder even if the logical progress is unchanged.
+/// Include the ordering and widths so the observer runs after a reorder or resize even if the logical progress is
+/// unchanged.
 private struct PageScrollSample: Equatable {
     let progress: CGFloat
     let leadingPage: Destination
+    let containerWidth: CGFloat
+    let contentWidth: CGFloat
 }
 
 /// A viewport mask, with no overlay or layout inset. Resting headlines remain fully opaque;
