@@ -6,6 +6,7 @@ struct RegularShell: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
+    @Environment(\.pixelLength) private var pixelLength
     @State private var toolbarDestination: Destination?
     @State private var pageProgress = PagerProgress()
 
@@ -24,24 +25,30 @@ struct RegularShell: View {
             // Let its scrolling brand use that space, with controls below the bar.
             let headerSpace = geometry.safeAreaInsets.top > AFSpace.rowMinHeight ? geometry.safeAreaInsets.top : 0
             let sidebarWidth = AFLayout.sidebarWidth(availableWidth: geometry.size.width)
-            ZStack(alignment: .leading) {
+            // The sidebar plus its one-pixel divider, on a whole pixel like the stack's edge when it sits beside them.
+            let pageInset = ((sidebarWidth + pixelLength) / pixelLength).rounded() * pixelLength
+            // One `AnyLayout`, so a rotation between the two arrangements keeps the stack's identity.
+            let columns = insetsPages
+                ? AnyLayout(ZStackLayout(alignment: .leading))
+                : AnyLayout(HStackLayout(spacing: 0))
+            columns {
                 if !appState.isSidebarHidden {
                     // One group, so the sidebar and its divider slide by the same distance.
                     HStack(spacing: 0) {
                         RegularSidebar(selectionProgress: pageProgress, headerSpace: headerSpace)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(width: sidebarWidth)
+                            .frame(maxHeight: .infinity)
                         Divider()
                     }
-                    .frame(width: sidebarWidth)
                     .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
                     .transition(.move(edge: .leading))
-                    // Above the full-width stack, so the sidebar draws over it and receives its own touches.
+                    // Above a full-width stack, so the sidebar draws over it and receives its own touches.
                     .zIndex(1)
                 }
                 NavigationStack(path: $appState.navigationPath) {
                     root
                         .afPinnedPageTitle(appState.destination.title)
-                        .modifier(SidebarInset(width: sidebarWidth, isActive: insetsPages))
+                        .modifier(SidebarInset(width: pageInset, isActive: insetsPages))
                         .toolbarTitleAlignment(.leading)
                         .toolbarMinimizationBehavior(.never, for: .navigationBar)
                         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -62,7 +69,7 @@ struct RegularShell: View {
                         }
                         .navigationDestination(for: DetailRoute.self) { route in
                             DetailDestinationView(route: route)
-                                .modifier(SidebarInset(width: sidebarWidth, isActive: insetsPages))
+                                .modifier(SidebarInset(width: pageInset, isActive: insetsPages))
                                 .toolbarMinimizationBehavior(.never, for: .navigationBar)
                                 .scrollEdgeEffectStyle(.soft, for: .top)
                                 .toolbar {
@@ -71,7 +78,7 @@ struct RegularShell: View {
                                 }
                         }
                 }
-                .modifier(SidebarInset(width: sidebarWidth, isActive: !insetsPages))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(AFColor.bgCanvas)
@@ -91,8 +98,8 @@ struct RegularShell: View {
     }
 }
 
-/// Keeps content clear of the sidebar while it is shown. `RegularShell` activates it on either the navigation stack or
-/// its pages, never both; it stays applied in both places so a rotation keeps the stack's identity.
+/// Keeps a page clear of the sidebar while it is shown over a full-width navigation stack. It stays applied, inactive,
+/// when the whole stack sits beside the sidebar, so a rotation keeps the page's identity.
 private struct SidebarInset: ViewModifier {
     @Environment(AppState.self) private var appState
     let width: CGFloat
