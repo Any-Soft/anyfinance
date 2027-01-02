@@ -165,9 +165,9 @@ struct TagMonthComparisonTests {
         #expect(AmountFormat.string(current.signedAmount, kind: current.kind, locale: VMFixture.locale) == "+$1,815.00")
         #expect(current.spoken(locale: VMFixture.locale) == "November so far, Surplus of $1,815.00")
         let previous = trend.comparisonMonthTotal()
-        #expect(previous.title == "October · Deficit")
+        #expect(previous.title == "October · Net spending")
         #expect(AmountFormat.string(previous.signedAmount, kind: previous.kind, locale: VMFixture.locale) == "\(AmountFormat.minus)$160.00")
-        #expect(previous.spoken(locale: VMFixture.locale) == "October, Deficit of $160.00")
+        #expect(previous.spoken(locale: VMFixture.locale) == "October, Net spending of $160.00")
         #expect(TagMonthTotal(period: "May", amount: 0, metric: .net).title == "May · Net")
 
         let spending = make().0.overview.trend.comparisonMonthTotal()

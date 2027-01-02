@@ -47,19 +47,16 @@ struct TagMonthTotal: Hashable, Sendable {
     let amount: Decimal
     let metric: SpendingMetric
 
-    /// Two net totals side by side name their direction; a plain "Net spending" would hide which month fell short.
-    private var direction: String {
-        guard metric == .net else { return metric.title }
-        return amount == 0 ? metric.title : amount < 0 ? "Surplus" : "Deficit"
-    }
+    /// The shared metric label, except that a zero net total has no direction and reads "Net".
+    private var label: String { amount == 0 ? metric.title : metric.label(for: amount) }
 
-    var title: String { "\(period) · \(direction)" }
+    var title: String { "\(period) · \(label)" }
     var signedAmount: Decimal { metric.signedAmount(amount) }
     /// Net totals carry a sign both ways. Spending and income keep the transaction convention.
     var kind: AmountKind { metric == .net && amount > 0 ? .balance : .transaction }
 
     func spoken(locale: Locale = .current) -> String {
-        "\(period), \(direction) of \(AmountFormat.string(amount.magnitude, kind: .balance, locale: locale))"
+        "\(period), \(label) of \(AmountFormat.string(amount.magnitude, kind: .balance, locale: locale))"
     }
 }
 
