@@ -40,17 +40,20 @@ struct TagMonthColumns: Hashable, Sendable {
     }
 }
 
-/// One month's total above the Tags chart: "December so far · Surplus", "+$1,623.68".
+/// One month's total above the Tags chart: "Surplus", "+$1,623.68". The legend already names the months, so only an
+/// inspected date joins the visible caption. VoiceOver always hears the period.
 struct TagMonthTotal: Hashable, Sendable {
     /// "December so far", "November", or the inspected date.
     let period: String
     let amount: Decimal
     let metric: SpendingMetric
+    /// Whether `period` is an inspected date rather than the month at rest.
+    var isInspected = false
 
     /// The shared metric label, except that a zero net total has no direction and reads "Net".
     private var label: String { amount == 0 ? metric.title : metric.label(for: amount) }
 
-    var title: String { "\(period) · \(label)" }
+    var title: String { isInspected ? "\(period) · \(label)" : label }
     var signedAmount: Decimal { metric.signedAmount(amount) }
     /// Net totals carry a sign both ways. Spending and income keep the transaction convention.
     var kind: AmountKind { metric == .net && amount > 0 ? .balance : .transaction }
@@ -67,14 +70,23 @@ extension MonthlySpendingCardModel {
             return TagMonthTotal(period: "\(monthName) so far", amount: total, metric: metric)
         }
         return selection.currentTotal.map {
-            TagMonthTotal(period: selection.currentDateLabel, amount: $0, metric: metric)
+            TagMonthTotal(period: selection.currentDateLabel, amount: $0, metric: metric, isInspected: true)
         }
     }
 
     /// The complete comparison month, or its running total through the inspected day.
     func comparisonMonthTotal(at selection: SpendingChartSelection? = nil) -> TagMonthTotal {
         TagMonthTotal(period: selection?.previousDateLabel ?? comparisonMonth.name,
-                      amount: selection?.previousTotal ?? comparisonPoints.last?.value ?? 0, metric: metric)
+                      amount: selection?.previousTotal ?? comparisonPoints.last?.value ?? 0, metric: metric,
+                      isInspected: selection != nil)
+    }
+
+    /// The longest captions inspection can show: each month's last day with the metric's longest label.
+    var widestInspectedTitles: (current: String, comparison: String) {
+        func title(_ date: String?) -> String {
+            TagMonthTotal(period: date ?? "", amount: 1, metric: metric, isInspected: true).title
+        }
+        return (title(days.last?.currentDateLabel), title(days.last?.previousDateLabel))
     }
 
     /// Reserving the widest daily total keeps the summary's layout still while the chart is inspected.

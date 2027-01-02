@@ -35,7 +35,8 @@ struct TagMonthTotals: View {
     private var current: some View {
         if let resting = model.currentMonthTotal() {
             let shown = model.currentMonthTotal(at: selection)
-            TagMonthTotalLabel(total: shown ?? resting, restingTitle: resting.title, widestAmount: model.widestDailyTotal)
+            TagMonthTotalLabel(total: shown ?? resting, widestTitle: model.widestInspectedTitles.current,
+                               widestAmount: model.widestDailyTotal)
                 .opacity(shown == nil ? 0 : 1)
                 .accessibilityHidden(shown == nil)
                 .accessibilityIdentifier("tags-current-total")
@@ -43,7 +44,7 @@ struct TagMonthTotals: View {
     }
 
     private func comparison(alignment: HorizontalAlignment) -> some View {
-        TagMonthTotalLabel(total: model.comparisonMonthTotal(at: selection), restingTitle: model.comparisonMonthTotal().title,
+        TagMonthTotalLabel(total: model.comparisonMonthTotal(at: selection), widestTitle: model.widestInspectedTitles.comparison,
                            widestAmount: model.widestDailyTotal, alignment: alignment, isMuted: true)
             .accessibilityIdentifier("tags-comparison-total")
     }
@@ -51,8 +52,8 @@ struct TagMonthTotals: View {
 
 private struct TagMonthTotalLabel: View {
     let total: TagMonthTotal
-    /// Hidden copies of the resting title and the widest amount hold the size while inspected values change.
-    let restingTitle: String
+    /// Hidden copies of the widest title and amount hold the size when inspection adds a date or changes the values.
+    let widestTitle: String
     let widestAmount: Decimal
     var alignment: HorizontalAlignment = .leading
     var isMuted = false
@@ -63,7 +64,8 @@ private struct TagMonthTotalLabel: View {
         let edge = Alignment(horizontal: alignment, vertical: .firstTextBaseline)
         VStack(alignment: alignment, spacing: 0) {
             ZStack(alignment: edge) {
-                Text(restingTitle).hidden()
+                // One line, so a long date never leaves a gap under the short resting caption.
+                Text(widestTitle).lineLimit(1).hidden()
                 Text(total.title)
             }
             .font(AFFont.caption)
