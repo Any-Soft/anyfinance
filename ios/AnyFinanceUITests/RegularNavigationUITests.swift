@@ -252,6 +252,7 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let shownLeading = row.frame.minX
         XCTAssertGreaterThan(shownLeading, sidebar.frame.maxX)
+        let shownGutter = shownLeading - sidebar.frame.maxX
         XCTAssertEqual(try toggle().label, "Hide Sidebar")
 
         // The title and chart keep their vertical position through close, reopen and close at the root.
@@ -276,9 +277,10 @@ final class RegularNavigationUITests: XCTestCase {
             XCTAssertEqual(try toggle().label, isHidden ? "Show Sidebar" : "Hide Sidebar")
             XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
             XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
-            // The pager rests on the whole page, not between two pages.
-            XCTAssertGreaterThanOrEqual(chart.frame.minX, isHidden ? app.frame.minX : sidebar.frame.maxX)
-            XCTAssertLessThanOrEqual(chart.frame.maxX, app.frame.maxX)
+            // The pager rests on the whole page, not between two pages: the row keeps its gutter from the content's
+            // leading edge. The tolerance covers the sidebar's divider. (The chart's frame can extend off screen.)
+            let contentLeading = isHidden ? app.frame.minX : sidebar.frame.maxX
+            XCTAssertEqual(row.frame.minX, contentLeading + shownGutter, accuracy: 2, app.debugDescription)
         }
         XCTAssertEqual(row.frame.minX, shownLeading, accuracy: 1)
 
