@@ -64,7 +64,9 @@ struct RateLimitStatus: Equatable, Sendable {
 /// calendar-day counter would allow 48 requests across a midnight boundary. A rolling window never
 /// exceeds 24 in ANY 24-hour span, so it is safe under either interpretation.
 ///
-/// Only actual HTTP calls are recorded (by `SimpleFINClient`); local validation failures never are.
+/// `SimpleFINClient` reserves a slot before each call, then records or releases it when the call ends, so
+/// overlapping calls can't pass the cap together. Only actual HTTP calls are recorded; local validation
+/// failures never are.
 actor RequestRateLimiter {
     static let defaultLimit = 24
     static let defaultWindow: TimeInterval = 24 * 60 * 60
@@ -73,6 +75,8 @@ actor RequestRateLimiter {
     private let limit: Int
     private let window: TimeInterval
     private var timestamps: [Date]
+    /// Slots held by calls still in progress. Memory only: they become timestamps once the call counts.
+    private var reserved = 0
 
     init(
         storage: any RequestLogStorage,
@@ -85,8 +89,9 @@ actor RequestRateLimiter {
         self.timestamps = (try? storage.load()) ?? []
     }
 
+    /// Reserved slots count as used, as if their requests were made `now`.
     func status(at now: Date) -> RateLimitStatus {
-        let live = liveTimestamps(at: now)
+        let live = liveTimestamps(at: now) + Array(repeating: now, count: reserved)
         var next: Date?
         if live.count >= limit, limit > 0 {
             // The request whose expiry frees a slot: with `used` entries and a cap of `limit`,
@@ -99,6 +104,28 @@ actor RequestRateLimiter {
     func canSync(at now: Date) -> Bool { status(at: now).canSync }
     func remaining(at now: Date) -> Int { status(at: now).remaining }
     func nextAllowed(at now: Date) -> Date? { status(at: now).nextAllowed }
+
+    /// Checks the cap and takes a slot in one step. Returns nil if a slot was reserved, otherwise the
+    /// status that refused it. Every reservation must end in exactly one `recordReservedRequest(at:)`
+    /// or `releaseReservation()`.
+    func reserveRequest(at now: Date) -> RateLimitStatus? {
+        let status = status(at: now)
+        guard status.canSync else { return status }
+        reserved += 1
+        return nil
+    }
+
+    /// The reserved call counted: turn its slot into a timestamp.
+    func recordReservedRequest(at now: Date) {
+        releaseReservation()
+        recordRequest(at: now)
+    }
+
+    /// The reserved call didn't count: give its slot back.
+    func releaseReservation() {
+        assert(reserved > 0, "released a slot that was never reserved")
+        reserved = max(reserved - 1, 0)
+    }
 
     func recordRequest(at now: Date) {
         timestamps = liveTimestamps(at: now) + [now]
