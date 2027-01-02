@@ -24,12 +24,9 @@ name: iOS
 #   usually slower than Apple's CDN. It would also never help the happy path, where the image already has it.
 # - Tests are hermetic: fake HTTP, in-memory SwiftData, fake credential store. Nothing contacts SimpleFIN.
 
-# Runs on pushes to main, on pull requests, and on manual dispatch from the Actions tab.
+# TEMPORARY VALIDATION WORKFLOW: for a throwaway pull request only, do not merge. Tests the pinned commit below.
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -41,7 +38,7 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -53,7 +50,22 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
         with:
+          ref: 54cb47e0d48f1cd007790ee1eaf15d4fbae8c361
           persist-credentials: false
+
+      # Every later step that can run after a failure must also require steps.guard.outcome == 'success'.
+      - name: Verify the checked-out commit
+        id: guard
+        env:
+          EXPECTED_SHA: 54cb47e0d48f1cd007790ee1eaf15d4fbae8c361
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          echo "Checked out: $actual"
+          if [ "$actual" != "$EXPECTED_SHA" ]; then
+            echo "::error title=Wrong commit::Expected $EXPECTED_SHA, got $actual"
+            exit 1
+          fi
 
       - name: Select Xcode (newest stable 27.x, at least 27.2)
         id: xcode
@@ -325,7 +337,7 @@ jobs:
         # are black, we fall back to -ForcedSizeClass regular on the outer display (layout preview).
         # Do not use `simctl io screenConfig power` — it can crash SpringBoard and does not fold.
         id: shots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
         continue-on-error: true
         env:
           DESTINATION: ${{ steps.dest.outputs.destination }}
@@ -333,13 +345,113 @@ jobs:
         run: bash scripts/ci-screenshots.sh
 
       - name: Upload screenshots
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: screenshots
           path: ${{ runner.temp }}/screenshots/
           if-no-files-found: warn
           retention-days: 14
+
+      # TEMPORARY VALIDATION OVERLAY: do not merge. Runs every AnyFinanceUITests test on a real Duo pose.
+      # Folded = everything except RegularNavigationUITests (see its header). Unfolded = RegularNavigationUITests plus
+      # testTagDisclosureChartsAndAccountLayout, which has a path for each pose and so runs in both.
+      # Runs after the screenshots, which expect a folded device. Any failed partition fails the job.
+      - name: Duo UI tests (folded, then unfolded)
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' && steps.dest.outcome == 'success' }}
+        env:
+          DESTINATION: ${{ steps.dest.outputs.destination }}
+          DEST_KIND: ${{ steps.dest.outputs.kind }}
+        run: |
+          set -euo pipefail
+          if [ "$DEST_KIND" != "duo" ]; then
+            echo "::error title=iPhone Duo required::Got '$DEST_KIND'; fold poses cannot be tested."
+            exit 1
+          fi
+          udid="${DESTINATION##*id=}"
+          hinge="$GITHUB_WORKSPACE/scripts/vendor/hinge/hinge"
+
+          # A subshell, so a failure ends only this partition. Usage: partition <name> <open|close> <test filters...>
+          partition() (
+            set -euo pipefail
+            echo "=== $1 ==="
+            xcrun simctl bootstatus "$udid" -b
+            "$hinge" -d "$udid" -t 8 "$2"
+            sleep 3
+            "$hinge" -d "$udid" orient portrait || echo "::warning::$1: portrait orientation not confirmed"
+            "$hinge" -d "$udid" posture || echo "::warning::$1: posture could not be read"
+            # No parallel testing: it would use cloned simulators that do not have this pose.
+            xcodebuild test \
+              -project ios/AnyFinance.xcodeproj \
+              -scheme AnyFinanceDuoUITests \
+              -destination "$DESTINATION" \
+              -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+              -resultBundlePath "$RUNNER_TEMP/DuoUI-$1.xcresult" \
+              -parallel-testing-enabled NO \
+              -test-timeouts-enabled YES \
+              "${@:3}" \
+              CODE_SIGNING_ALLOWED=NO \
+              2>&1 | tee "$RUNNER_TEMP/duo-ui-$1.log"
+          )
+
+          regular=AnyFinanceUITests/RegularNavigationUITests
+          sidebar=AnyFinanceUITests/TagsAccountsUITests/testTagDisclosureChartsAndAccountLayout
+          # Plain calls under set +e: `partition ... || x` would turn off errexit inside the subshell.
+          set +e
+          partition folded close "-skip-testing:$regular"
+          folded=$?
+          partition unfolded open "-only-testing:$regular" "-only-testing:$sidebar"
+          unfolded=$?
+          set -e
+          echo "Duo UI tests: folded exit=$folded, unfolded exit=$unfolded"
+          if [ "$folded" -ne 0 ] || [ "$unfolded" -ne 0 ]; then
+            echo "::error title=Duo UI tests failed::folded exit=$folded, unfolded exit=$unfolded"
+            exit 1
+          fi
+
+      # A green xcodebuild can still hide skipped or unselected tests, so check each result bundle's counts.
+      # At the pinned commit: 51 UI tests = 43 folded + 8 RegularNavigationUITests; the shared test makes 9 unfolded.
+      # Unit: 786 test functions (781 @Test + 5 XCTest), snapshots included. That one is a floor, because
+      # parameterized @Test cases may be counted per argument; 780 still catches losing the 10 snapshot tests.
+      - name: Verify full test counts (nothing skipped)
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' && steps.dest.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/check_counts.py" <<'PY'
+          import json, subprocess, sys
+
+          root = sys.argv[1]
+          SUITES = [  # (label, bundle, expected count, exact?)
+              ("unit", "AnyFinance.xcresult", 780, False),
+              ("folded", "DuoUI-folded.xcresult", 43, True),
+              ("unfolded", "DuoUI-unfolded.xcresult", 9, True),
+          ]
+          bad = False
+          for label, bundle, want, exact in SUITES:
+              cmd = ["xcrun", "xcresulttool", "get", "test-results", "summary", "--path", f"{root}/{bundle}"]
+              try:
+                  out = subprocess.run(cmd, check=True, stdout=subprocess.PIPE).stdout
+                  s = json.loads(out)
+                  result = s["result"]
+                  total, passed, failed, skipped, expected = (int(s[k]) for k in (
+                      "totalTestCount", "passedTests", "failedTests", "skippedTests", "expectedFailures"))
+              except (OSError, subprocess.CalledProcessError, ValueError, KeyError, TypeError) as e:
+                  print(f"::error title={label} results unreadable::{type(e).__name__}: {e}")
+                  bad = True
+                  continue
+              print(f"{label}: result={result} total={total} passed={passed} failed={failed} "
+                    f"skipped={skipped} expectedFailures={expected}")
+              problems = []
+              if result != "Passed" or passed != total or failed or skipped or expected:
+                  problems.append("not every test passed")
+              if (passed != want) if exact else (passed < want):
+                  problems.append(f"expected {'exactly' if exact else 'at least'} {want} passed, got {passed}")
+              if problems:
+                  print(f"::error title={label} tests incomplete::{'; '.join(problems)}")
+                  bad = True
+          sys.exit(bad)
+          PY
+          python3 -I "$RUNNER_TEMP/check_counts.py" "$RUNNER_TEMP"
 
       - name: Summary
         if: always()
@@ -376,5 +488,7 @@ jobs:
             ${{ runner.temp }}/build.log
             ${{ runner.temp }}/test.log
             ${{ runner.temp }}/AnyFinance.xcresult
+            ${{ runner.temp }}/duo-ui-*.log
+            ${{ runner.temp }}/DuoUI-*.xcresult
           if-no-files-found: ignore
           retention-days: 14
