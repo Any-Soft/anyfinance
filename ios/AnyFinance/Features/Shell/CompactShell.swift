@@ -5,7 +5,7 @@ struct CompactShell: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
-    @State private var progress = PagerProgress(0)
+    @State private var progress = PagerProgress()
     @State private var titleHeight: CGFloat = AFSpace.rowMinHeight
     @State private var toolbarDestination: Destination?
 

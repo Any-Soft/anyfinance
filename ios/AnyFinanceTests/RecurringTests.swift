@@ -48,6 +48,29 @@ struct RecurringTests {
         #expect(vm.monthLabel(F.now, today: F.now) != vm.monthLabel(F.date(2025, 11, 1), today: F.now))
     }
 
+    /// August 2026 starts on Saturday (six rows), February 2026 fills four exactly, November ends with blanks.
+    @Test(arguments: [(8, 6, 6), (2, 0, 4), (11, 0, 5)])
+    func calendarWeeksKeepEveryDayInItsWeekdayColumn(month: Int, leadingBlanks: Int, rows: Int) throws {
+        let interval = try #require(calendar.dateInterval(of: .month, for: F.date(2026, month, 1)))
+        let result = RecurringMonth(series: [], month: interval, selectedCurrency: nil, today: F.now,
+                                    calendar: calendar, categories: [:])
+        #expect(result.weekdays.count == 7)
+        #expect(result.weeks.count == rows)
+        #expect(result.weeks.allSatisfy { $0.days.count == 7 })
+        #expect(Set(result.weeks.map(\.id)).count == rows)
+        let cells = result.weeks.flatMap(\.days)
+        #expect(cells.map(\.id) == Array(0..<(rows * 7)))
+        #expect(cells.prefix(result.days.count).map(\.date) == result.days.map(\.date))
+        #expect(cells.prefix(while: { $0.date == nil }).count == leadingBlanks)
+        #expect(cells.dropFirst(result.days.count).allSatisfy { $0.date == nil && !$0.isToday && !$0.hasPaid && !$0.hasUpcoming })
+        for week in result.weeks {
+            for (column, day) in week.days.enumerated() {
+                guard let date = day.date else { continue }
+                #expect(calendar.component(.weekday, from: date) == (calendar.firstWeekday - 1 + column) % 7 + 1)
+            }
+        }
+    }
+
     @Test func upcomingRowsUseTheLastMatchingTagsAndPaidRowsKeepTheirOwn() throws {
         var sample = monthly
         sample[0].setManualTags([F.dining.id, F.groceries.id])
