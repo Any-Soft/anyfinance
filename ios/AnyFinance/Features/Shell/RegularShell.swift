@@ -101,10 +101,8 @@ private struct SidebarInset: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // On a toggle only the frame animates, resolved by the geometry group; titles, lists and charts follow it
-            // without animating their own layout. Other animations are unaffected.
-            .transaction(value: appState.isSidebarHidden) { if isActive { $0.animation = nil } }
-            .geometryGroup()
+            // No geometry group here: it passes every intermediate width down, and the pager's page offsets are multiples
+            // of that width, so its scroll offset can trail by a frame and show a neighboring page.
             .padding(.leading, isActive && !appState.isSidebarHidden ? width : 0)
             // A pushed page slides in with its inset; keep that strip on the canvas color.
             .background(AFColor.bgCanvas)
