@@ -51,7 +51,8 @@ Shared pure logic (all unit-tested, no UI): `DateSectionTitle` (`TODAY` / `YESTE
 `TransactionSectioner`, `SpendingMath` + `MonthlySpending`, `NetWorthSummary`, `CategorySpend`, and the row-model
 builders in `RowModels.swift`. `ActivityTotals` keeps regular outflows and positive Income deposits separate.
 `AppState.spendingMetric` defaults to Net and survives folding. Net spending subtracts income from spending.
-A negative value represents a surplus, shown with a plus sign. Rankings and bar lengths use the absolute amount.
+A negative value represents a surplus, shown with a plus sign except in the two totals above the Tags list chart,
+which are unsigned for every metric (`TagMonthTotal.displayAmount`). Rankings and bar lengths use the absolute amount.
 The month-to-date interval includes today and excludes midnight tomorrow. Pending transactions count.
 Regular credits, transfers, hidden accounts and transactions with an excluded tag contribute to neither total.
 

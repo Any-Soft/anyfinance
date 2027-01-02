@@ -159,15 +159,16 @@ struct TagMonthComparisonTests {
         #expect(dining.comparisonAmount == 0)
     }
 
-    @Test func summaryShowsOnlyTheMetricSpeaksTheMonthAndSignsNetTotals() throws {
+    @Test func summaryShowsOnlyTheMetricSpeaksTheMonthAndLeavesTotalsUnsigned() throws {
         let trend = make(metric: .net).0.overview.trend
         let current = try #require(trend.currentMonthTotal())
         #expect(current.title == "Surplus")
-        #expect(AmountFormat.string(current.signedAmount, kind: current.kind, locale: VMFixture.locale) == "+$1,815.00")
+        #expect(current.amount == -1815)
+        #expect(AmountFormat.string(current.displayAmount, kind: .balance, locale: VMFixture.locale) == "$1,815.00")
         #expect(current.spoken(locale: VMFixture.locale) == "November so far, Surplus of $1,815.00")
         let previous = trend.comparisonMonthTotal()
         #expect(previous.title == "Net spending")
-        #expect(AmountFormat.string(previous.signedAmount, kind: previous.kind, locale: VMFixture.locale) == "\(AmountFormat.minus)$160.00")
+        #expect(AmountFormat.string(previous.displayAmount, kind: .balance, locale: VMFixture.locale) == "$160.00")
         #expect(previous.spoken(locale: VMFixture.locale) == "October, Net spending of $160.00")
         let zero = TagMonthTotal(period: "May", amount: 0, metric: .net)
         #expect(zero.title == "Net")
@@ -175,8 +176,11 @@ struct TagMonthComparisonTests {
 
         let spending = make().0.overview.trend.comparisonMonthTotal()
         #expect(spending.title == "Spending")
-        #expect(AmountFormat.string(spending.signedAmount, kind: spending.kind, locale: VMFixture.locale) == "$160.00")
-        #expect(make(metric: .income).0.overview.trend.currentMonthTotal()?.title == "Income")
+        #expect(AmountFormat.string(spending.displayAmount, kind: .balance, locale: VMFixture.locale) == "$160.00")
+        let income = try #require(make(metric: .income).0.overview.trend.currentMonthTotal())
+        #expect(income.title == "Income")
+        #expect(income.amount > 0)
+        #expect(income.displayAmount == income.amount)
     }
 
     @Test func inspectingReplacesBothTotalsAndKeepsOnlyTheComparisonPastToday() throws {
@@ -191,7 +195,12 @@ struct TagMonthComparisonTests {
         #expect(trend.currentMonthTotal(at: later) == nil)
         #expect(trend.comparisonMonthTotal(at: later).amount == 150)
         #expect(trend.widestDailyTotal == 185)
-        let widest = make(metric: .net).0.overview.trend.widestInspectedTitles
+        let net = make(metric: .net).0.overview.trend
+        let today = try #require(net.currentMonthTotal(at: net.selection(at: 12)))
+        #expect(today.isInspected)
+        #expect(today.amount == -1815)
+        #expect(today.displayAmount == 1815)
+        let widest = net.widestInspectedTitles
         #expect(widest.current == "Nov 30 · Net spending")
         #expect(widest.comparison == "Oct 31 · Net spending")
     }

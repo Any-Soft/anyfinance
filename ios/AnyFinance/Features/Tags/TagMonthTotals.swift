@@ -72,9 +72,9 @@ private struct TagMonthTotalLabel: View {
             .foregroundStyle(isMuted ? AFColor.inkDetail : AFColor.inkPrimary)
             .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             ZStack(alignment: edge) {
-                AmountText(amount: -widestAmount, kind: .balance, size: .title).hidden()
-                AmountText(amount: total.signedAmount, kind: total.kind, size: .title, isMuted: isMuted)
-                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(truncating: total.amount.magnitude as NSDecimalNumber)))
+                AmountText(amount: widestAmount, kind: .balance, size: .title).hidden()
+                AmountText(amount: total.displayAmount, kind: .balance, size: .title, isMuted: isMuted)
+                    .contentTransition(reduceMotion ? .identity : .numericText(value: Double(truncating: total.displayAmount as NSDecimalNumber)))
                     .animation(reduceMotion ? nil : .snappy(duration: 0.16, extraBounce: 0), value: total.amount)
             }
         }
