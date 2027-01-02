@@ -33,7 +33,9 @@ struct Transaction: Identifiable, Hashable, Sendable {
     /// Date used for display and day grouping. Maps from SimpleFIN `posted`
     /// (falling back to `transacted_at` while pending; mapped in the sync step), unless the user chose another day.
     var postedDate: Date
-    /// The bank's date when the user moved this transaction to another day; nil while `postedDate` is the bank's.
+    /// The day the user chose, kept even when the bank's date later matches it; nil while `postedDate` is the bank's.
+    private(set) var dateOverride: CalendarDay?
+    /// The bank's date while `dateOverride` is set; nil while `postedDate` is the bank's.
     private(set) var bankDate: Date?
     /// SimpleFIN `pending`.
     var isPending: Bool
@@ -104,16 +106,13 @@ struct Transaction: Identifiable, Hashable, Sendable {
     /// AI-assigned tags without a manual override; retained as provenance for merchant learning.
     var isSuggested: Bool { tagSource == .suggestion && !tags.isEmpty }
 
-    /// Moves the transaction to `day`, or back to the bank's date for nil. Choosing the bank's own day is not an override.
+    /// Moves the transaction to `day`, or back to the bank's date for nil. `timeZone` must be the one the day is
+    /// grouped in; `FinanceStore` resolves loaded overrides in its own calendar's.
     mutating func setDateOverride(_ day: CalendarDay?, timeZone: TimeZone = .current) {
         let original = originalDate
-        guard let day, day != CalendarDay(original, timeZone: timeZone) else {
-            postedDate = original
-            bankDate = nil
-            return
-        }
-        postedDate = day.date(in: timeZone)
-        bankDate = original
+        dateOverride = day
+        postedDate = day?.date(in: timeZone) ?? original
+        bankDate = day == nil ? nil : original
     }
 
     mutating func setKind(_ kind: TransactionKind, rule: CategorizationRule? = nil) {

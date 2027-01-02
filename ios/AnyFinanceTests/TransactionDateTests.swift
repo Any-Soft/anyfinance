@@ -81,6 +81,112 @@ struct TransactionDateTests {
         #expect(try await h.transaction("one").bankDate == nil)
     }
 
+    @Test @MainActor func resetRestoresTheBankDateThatArrivedWhileTheEditorWasOpen() async throws {
+        let h = try await CatHarness()
+        try await h.sync([("one", "Shop", -5)])
+        let (store, vm) = await synced(h)
+        let id = CatHarness.id("one")
+        try await store.setDateOverride(CalendarDay(try Self.day(-40)), for: id)
+        var reset = try #require(vm.dateDraft(for: id))
+        var picked = reset
+        reset.resetToOriginal()
+        picked.selection = CatHarness.t0
+
+        // The bank moves its date back a day before either draft is saved.
+        try await h.sync([("two", "Shop", -6), ("one", "Shop", -5)])
+        await store.load(force: true)
+        let corrected = CatHarness.t0 - CatHarness.day
+        try await vm.saveDate(reset)
+        for restored in [store.transaction(id), try await h.transaction("one")] {
+            #expect(restored?.postedDate == corrected)
+            #expect(restored?.dateOverride == nil)
+            #expect(restored?.bankDate == nil)
+        }
+
+        // A tapped day is a choice of that day, even if it was the bank's when the editor opened.
+        try await vm.saveDate(picked)
+        #expect(try await h.transaction("one").dateOverride == CalendarDay(CatHarness.t0))
+        #expect(store.transaction(id)?.bankDate == corrected)
+    }
+
+    @Test @MainActor func overrideMatchingTheBanksNewDayStaysVisibleAndCanBeReset() async throws {
+        let h = try await CatHarness()
+        try await h.sync([("one", "Shop", -5)])
+        let (store, vm) = await synced(h)
+        let id = CatHarness.id("one")
+        let corrected = CatHarness.t0 - CatHarness.day
+        let chosen = CalendarDay(corrected)
+        try await store.setDateOverride(chosen, for: id)
+        try await h.sync([("two", "Shop", -6), ("one", "Shop", -5)])
+        await store.load(force: true)
+        #expect(store.transaction(id)?.dateOverride == chosen)
+        #expect(store.transaction(id)?.bankDate == corrected)
+
+        var draft = try #require(vm.dateDraft(for: id))
+        #expect(draft.originalDateText != nil)
+        #expect(!draft.hasChanges)
+        #expect(draft.canReset)
+        draft.resetToOriginal()
+        #expect(draft.hasChanges)
+        #expect(!draft.canReset)
+        try await vm.saveDate(draft)
+        #expect(try await h.transaction("one").dateOverride == nil)
+        #expect(vm.dateDraft(for: id)?.originalDateText == nil)
+
+        // Nothing hidden is left behind: the next bank correction applies.
+        try await h.sync([("one", "Shop", -5)])
+        #expect(try await h.transaction("one").postedDate == CatHarness.t0)
+    }
+
+    @Test @MainActor func pickingAnotherDayReplacesAReset() throws {
+        typealias F = VMFixture
+        let saved = F.date(2026, 11, 2)
+        let original = F.date(2026, 11, 5)
+        var draft = TransactionDateDraft(
+            id: TransactionID("one"), savedDate: saved, originalDate: original, originalDateText: "November 5",
+            calendar: F.calendar, locale: F.locale
+        )
+        draft.resetToOriginal()
+        // The picker rewrites the day it was given without its time; that is still a reset.
+        draft.selection = F.calendar.startOfDay(for: original)
+        #expect(draft.resetsToOriginal)
+        draft.selection = F.date(2026, 11, 3)
+        #expect(!draft.resetsToOriginal)
+        #expect(draft.canReset)
+        #expect(draft.dateOverride(latestOriginal: original) == CalendarDay(storage: "2026-11-03"))
+        draft.selection = saved
+        #expect(!draft.hasChanges)
+    }
+
+    /// The store keeps the calendar it started with, so the device's zone differs from it after travel. At least one of
+    /// these zones puts the device's noon on another day, whatever zone the tests run in.
+    @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    @MainActor func reloadAfterAZoneChangeKeepsTheChosenDay(zone: String) async throws {
+        let h = try await CatHarness()
+        try await h.sync([("one", "Shop", -5)])
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: zone))
+        let store = FinanceStore(
+            repository: SwiftDataFinanceRepository(dataStore: h.store), source: .synced, calendar: calendar
+        )
+        await store.load()
+        let models = FeatureModels(store: store, appState: AppState(defaults: nil))
+        let id = CatHarness.id("one")
+        let chosen = try #require(CalendarDay(storage: "2026-11-01"))
+        var draft = try #require(models.transactions.dateDraft(for: id))
+        #expect(draft.calendar == calendar)
+        draft.selection = chosen.date(in: calendar.timeZone)
+        try await models.transactions.saveDate(draft)
+        for reload in [false, true] {
+            if reload { await store.load(force: true) }
+            let saved = try #require(store.transaction(id))
+            #expect(saved.dateOverride == chosen)
+            #expect(CalendarDay(saved.postedDate, timeZone: calendar.timeZone) == chosen)
+            #expect(TransactionDay.group(store.transactions, calendar: calendar).map(\.day)
+                == [calendar.startOfDay(for: chosen.date(in: calendar.timeZone))])
+        }
+    }
+
     @Test @MainActor func failedSaveDoesNotPublishTheChosenDay() async throws {
         let h = try await CatHarness()
         try await h.sync([("one", "Shop", -5)])

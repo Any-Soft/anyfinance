@@ -371,8 +371,8 @@ final class TransactionsViewModel {
     }
 
     func saveDate(_ draft: TransactionDateDraft) async throws {
-        let timeZone = draft.calendar.timeZone
-        try await store.setDate(CalendarDay(draft.selection, timeZone: timeZone), for: draft.id, timeZone: timeZone)
+        let latestOriginal = store.transaction(draft.id)?.originalDate
+        try await store.setDateOverride(draft.dateOverride(latestOriginal: latestOriginal), for: draft.id)
     }
 
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws {

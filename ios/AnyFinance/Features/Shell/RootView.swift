@@ -26,7 +26,7 @@ struct RootView: View {
     init(
         store: FinanceStore, splitwise: SplitwiseController? = nil, prepare: (@MainActor () async -> Void)? = nil,
         appState: AppState? = nil,
-        now: @escaping () -> Date = { Date() }, calendar: Calendar = .current, locale: Locale = .current
+        now: @escaping () -> Date = { Date() }, calendar: Calendar? = nil, locale: Locale = .current
     ) {
         // Demo mode stays in memory, like the other local preferences.
         let state = appState ?? AppState(defaults: DemoMode.isEnabled ? nil : .standard)

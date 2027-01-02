@@ -37,17 +37,22 @@ final class FinanceStore {
     /// Transactions already added to Splitwise (one link per transaction). Kept after a Splitwise Disconnect.
     private(set) var splitwiseLinks: [TransactionID: SplitwiseLink] = [:]
 
+    /// The calendar every screen groups by. Chosen days resolve in its time zone, so a reload after the device changes
+    /// time zone can't move them to a neighboring day.
+    @ObservationIgnored let calendar: Calendar
+
     @ObservationIgnored private var repository: any FinanceRepository
 
-    init(repository: any FinanceRepository, source: DataSource = .demo) {
+    init(repository: any FinanceRepository, source: DataSource = .demo, calendar: Calendar = .current) {
         self.repository = repository
         self.dataSource = source
+        self.calendar = calendar
     }
 
     /// A store that is already loaded from a snapshot (no async hop). For previews and view-model tests, which use
     /// the same `MockData` the demo mode does.
-    convenience init(snapshot: MockData.Snapshot, source: DataSource = .demo) {
-        self.init(repository: MockFinanceRepository(), source: source)
+    convenience init(snapshot: MockData.Snapshot, source: DataSource = .demo, calendar: Calendar = .current) {
+        self.init(repository: MockFinanceRepository(), source: source, calendar: calendar)
         categories = snapshot.categories
         groups = snapshot.groups
         allAccounts = snapshot.accounts
@@ -91,7 +96,12 @@ final class FinanceStore {
             groups = g
             rules = RuleEngine.ordered(r)
             allAccounts = a
-            allTransactions = t
+            allTransactions = t.map { transaction in
+                guard let day = transaction.dateOverride else { return transaction }
+                var resolved = transaction
+                resolved.setDateOverride(day, timeZone: calendar.timeZone)
+                return resolved
+            }
             netWorthHistory = h
             splitwiseLinks = Dictionary(links.map { ($0.transactionID, $0) }, uniquingKeysWith: { _, last in last })
             loadState = .loaded
@@ -204,14 +214,12 @@ final class FinanceStore {
         allTransactions[index].notes = notes
     }
 
-    /// Persist before publishing. Choosing the bank's own day removes the override, so later bank corrections apply again.
-    func setDate(_ day: CalendarDay, for id: TransactionID, timeZone: TimeZone = .current) async throws {
+    /// Persist before publishing. Nil restores the bank's latest date, and later bank corrections apply again.
+    func setDateOverride(_ day: CalendarDay?, for id: TransactionID) async throws {
         let source = dataSource
-        let original = transaction(id).map { CalendarDay($0.originalDate, timeZone: timeZone) }
-        let override = day == original ? nil : day
-        try await repository.setDateOverride(override, for: id)
+        try await repository.setDateOverride(day, for: id)
         guard source == dataSource, let index = allTransactions.firstIndex(where: { $0.id == id }) else { return }
-        allTransactions[index].setDateOverride(override, timeZone: timeZone)
+        allTransactions[index].setDateOverride(day, timeZone: calendar.timeZone)
     }
 
     /// Persist before publishing. Changing type never changes the signed amount or tag assignments.
