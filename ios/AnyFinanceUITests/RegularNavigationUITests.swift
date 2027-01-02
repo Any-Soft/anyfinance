@@ -14,8 +14,23 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
         if app.frame.height > app.frame.width {
             let brand = app.staticTexts["sidebar-brand"]
+            let filter = app.buttons["Filter"]
+            XCTAssertTrue(filter.isHittable, app.debugDescription)
             XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
-            XCTAssertEqual(brand.frame.midY, app.buttons["Filter"].frame.midY, accuracy: 10)
+            // Only vertical bars put the page title in the content. Filter then sits down the side bar, so the brand
+            // lines up with that heading; a horizontal bar keeps Filter level with the brand.
+            let heading = app.staticTexts["content-page-title"]
+            if heading.exists {
+                XCTAssertEqual(heading.label, "Dashboard")
+                XCTAssertGreaterThan(heading.frame.minX, sidebar.frame.maxX)
+                XCTAssertLessThanOrEqual(heading.frame.maxY, chart.frame.minY)
+                // The brand's larger font moves its center slightly below the heading's.
+                XCTAssertEqual(brand.frame.midY, heading.frame.midY, accuracy: 6, app.debugDescription)
+                XCTAssertLessThanOrEqual(chart.frame.maxX, filter.frame.minX, "The chart runs under the side bar.")
+            } else {
+                XCTAssertEqual(brand.frame.midY, filter.frame.midY, accuracy: 10, app.debugDescription)
+                XCTAssertLessThanOrEqual(filter.frame.maxY, chart.frame.minY)
+            }
             XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
             XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
         }
