@@ -40,7 +40,7 @@ struct TagMonthColumns: Hashable, Sendable {
     }
 }
 
-/// One month's total above the Tags chart: "Surplus", "+$1,623.68". The legend already names the months, so only an
+/// One month's total above the Tags chart: "Surplus", "$1,623.68". The legend already names the months, so only an
 /// inspected date joins the visible caption. VoiceOver always hears the period.
 struct TagMonthTotal: Hashable, Sendable {
     /// "December so far", "November", or the inspected date.
@@ -54,9 +54,8 @@ struct TagMonthTotal: Hashable, Sendable {
     private var label: String { amount == 0 ? metric.title : metric.label(for: amount) }
 
     var title: String { isInspected ? "\(period) · \(label)" : label }
-    var signedAmount: Decimal { metric.signedAmount(amount) }
-    /// Net totals carry a sign both ways. Spending and income keep the transaction convention.
-    var kind: AmountKind { metric == .net && amount > 0 ? .balance : .transaction }
+    /// Shown without a sign for every metric: the label already gives the direction.
+    var displayAmount: Decimal { amount.magnitude }
 
     func spoken(locale: Locale = .current) -> String {
         "\(period), \(label) of \(AmountFormat.string(amount.magnitude, kind: .balance, locale: locale))"

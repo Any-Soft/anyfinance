@@ -265,7 +265,7 @@ Open **Add to Splitwise** from a transaction. Without an API key, the app copies
 
 ### Monthly totals
 
-Dashboard and Tags open in **Net**. Net spending is spending minus income. A surplus appears with a plus sign when income is higher. Tap **…** beside the months to see all three amounts and switch the chart, tag rows and group totals between Net, Spending and Income. Tap the dashed month to choose a comparison.
+Dashboard and Tags open in **Net**. Net spending is spending minus income. A surplus appears with a plus sign when income is higher, except in the two totals above the Tags chart, which show labels without signs. Tap **…** beside the months to see all three amounts and switch the chart, tag rows and group totals between Net, Spending and Income. Tap the dashed month to choose a comparison.
 
 Spending counts regular payments going out. Income counts deposits marked Income. Both include pending transactions through today and skip transfers, hidden accounts and transactions with any excluded tag. A regular refund stays outside both totals.
 
