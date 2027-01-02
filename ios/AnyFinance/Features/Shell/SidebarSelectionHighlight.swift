@@ -11,12 +11,17 @@ struct SidebarSelectionBounds: PreferenceKey {
 /// Interpolate measured row bounds directly from the native pager's fractional position.
 /// No second animation lags behind a drag or snaps when the selected page changes.
 struct SidebarSelectionHighlight: View {
-    let progress: CGFloat
+    let progress: PagerProgress
+    let destination: Destination
+    /// False rests on `destination` instead of following the pager (Reduce Motion, or a pushed detail).
+    let followsPager: Bool
     let bounds: [Destination: Anchor<CGRect>]
 
     var body: some View {
+        let position = PageCycle.normalized(
+            followsPager ? progress.position(fallback: destination) : CGFloat(destination.pageIndex)
+        )
         GeometryReader { geometry in
-            let position = PageCycle.normalized(progress)
             let lower = Int(position)
             let upper = (lower + 1) % Destination.pages.count
             if let from = bounds[Destination.pages[lower]], let to = bounds[Destination.pages[upper]] {

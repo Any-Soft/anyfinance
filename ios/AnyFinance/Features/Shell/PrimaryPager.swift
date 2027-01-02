@@ -5,7 +5,8 @@ struct PrimaryPager: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Binding var progress: CGFloat
+    /// Write-only here: reading it in `body` would re-evaluate every page on each frame of a swipe.
+    let progress: PagerProgress
     @State private var pages = PageCycle.centered(on: .dashboard)
     @State private var scrollPhase: ScrollPhase = .idle
     @State private var centeringOn: Destination?
@@ -72,7 +73,7 @@ struct PrimaryPager: View {
                         guard min(delta, CGFloat(Destination.pages.count) - delta) < 0.001 else { return }
                         centeringOn = nil
                     }
-                    progress = value
+                    progress.update(value)
                 }
                 .onChange(of: pages) { _, _ in
                     var transaction = SwiftUI.Transaction(animation: nil)
@@ -111,7 +112,7 @@ struct PrimaryPager: View {
             // Keep the same view identities, then re-anchor the selected page in onChange.
             centeringOn = appState.destination
             pages = centered
-            progress = CGFloat(appState.destination.pageIndex)
+            progress.update(CGFloat(appState.destination.pageIndex))
         }
     }
 
@@ -149,14 +150,15 @@ private struct PageTopFade: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: CGFloat.self) { scroll in
-                max(0, scroll.contentOffset.y + scroll.contentInsets.top)
+                // Clamped, so scrolling beyond the fade's range does not update the mask.
+                AFLayout.pageTopFadeDistance(scrolled: scroll.contentOffset.y + scroll.contentInsets.top)
             } action: { _, offset in
                 scrolled = offset
             }
             .mask {
                 VStack(spacing: 0) {
                     LinearGradient(
-                        colors: [.black.opacity(reduceTransparency ? 1 : 1 - min(1, scrolled / AFLayout.pageEdgeFadeWidth)), .black],
+                        colors: [.black.opacity(reduceTransparency ? 1 : 1 - scrolled / AFLayout.pageEdgeFadeWidth), .black],
                         startPoint: .top, endPoint: .bottom
                     )
                     .frame(height: AFLayout.pageEdgeFadeWidth)

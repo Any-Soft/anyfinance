@@ -8,27 +8,26 @@ private struct PinnedPageTitle: ViewModifier {
     let title: String
 
     func body(content: Content) -> some View {
-        Group {
-            if sizeClass == .regular, verticalEdge != nil {
-                VStack(spacing: 0) {
-                    Text(title)
-                        .font(AFFont.headline)
-                        .foregroundStyle(AFColor.inkPrimary)
-                        // Match the sidebar brand's top inset while retaining the compact header height.
-                        .padding(.top, AFSpace.s16)
-                        .frame(maxWidth: .infinity, minHeight: AFSpace.rowMinHeight, alignment: .topLeading)
-                        .padding(.horizontal, AFSpace.s16)
-                        .background(AFColor.bgCanvas)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("content-page-title")
-                    content
-                }
-                .ignoresSafeArea(.container, edges: .top)
-                .navigationTitle("")
-            } else {
-                content.navigationTitle(title)
+        let pinsTitle = sizeClass == .regular && verticalEdge != nil
+        // One structure for both bar orientations: `content` keeps its identity (and with it the pager, scroll
+        // positions and measurements) when a rotation moves the bars.
+        VStack(spacing: 0) {
+            if pinsTitle {
+                Text(title)
+                    .font(AFFont.headline)
+                    .foregroundStyle(AFColor.inkPrimary)
+                    // Match the sidebar brand's top inset while retaining the compact header height.
+                    .padding(.top, AFSpace.s16)
+                    .frame(maxWidth: .infinity, minHeight: AFSpace.rowMinHeight, alignment: .topLeading)
+                    .padding(.horizontal, AFSpace.s16)
+                    .background(AFColor.bgCanvas)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("content-page-title")
             }
+            content
         }
+        .ignoresSafeArea(.container, edges: pinsTitle ? .top : [])
+        .navigationTitle(pinsTitle ? "" : title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarMinimizationBehavior(.never, for: .navigationBar)
     }

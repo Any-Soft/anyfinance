@@ -6,13 +6,13 @@ struct PageTitleStrip: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var titleWidths: [Destination: CGFloat] = [:]
-    let progress: CGFloat
+    let progress: PagerProgress
 
     private var position: CGFloat {
-        CGFloat(Destination.pages.count) + PageCycle.normalized(reduceMotion ? CGFloat(appState.destination.pageIndex) : progress)
+        CGFloat(Destination.pages.count) + PageCycle.normalized(reduceMotion ? CGFloat(appState.destination.pageIndex) : progress.position(fallback: appState.destination))
     }
 
-    private var titleOffset: CGFloat {
+    private func titleOffset(at position: CGFloat) -> CGFloat {
         let index = Int(position)
         let prefix = (0..<index).reduce(CGFloat.zero) { $0 + (titleWidths[PageCycle.destination(at: $1)] ?? 0) + AFSpace.s24 }
         let distance = (titleWidths[PageCycle.destination(at: index)] ?? 0) + AFSpace.s24
@@ -20,6 +20,8 @@ struct PageTitleStrip: View {
     }
 
     var body: some View {
+        // Read once per update; the titles and the offset share it.
+        let position = self.position
         HStack(spacing: AFSpace.s24) {
             // Neighboring cycles keep the title motion seamless when Accounts meets Dashboard.
             // Only one copy of each destination is exposed to accessibility.
@@ -30,21 +32,24 @@ struct PageTitleStrip: View {
                         Button {
                             withAnimation(reduceMotion ? nil : .smooth) { appState.select(page) }
                         } label: {
-                            title(page, at: index)
+                            title(page, at: index, position: position)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("page-title-\(page.rawValue)")
                         .accessibilityAddTraits(page == appState.destination ? [.isHeader, .isSelected] : [])
                     } else {
-                        title(page, at: index).accessibilityHidden(true)
+                        title(page, at: index, position: position).accessibilityHidden(true)
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidths[page] = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                    // Three copies report each title, and again whenever a copy becomes a button.
+                    if titleWidths[page] != width { titleWidths[page] = width }
+                }
             }
         }
         // Inset the resting labels, not the clipping viewport: outgoing titles reach the screen edge.
         .padding(.horizontal, AFSpace.s16)
-        .offset(x: -titleOffset)
+        .offset(x: -titleOffset(at: position))
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .mask {
             HStack(spacing: 0) {
@@ -62,7 +67,7 @@ struct PageTitleStrip: View {
         .accessibilityIdentifier("page-title-strip")
     }
 
-    private func title(_ page: Destination, at index: Int) -> some View {
+    private func title(_ page: Destination, at index: Int, position: CGFloat) -> some View {
         Text(page.title)
             .font(AFFont.headline)
             .fixedSize()

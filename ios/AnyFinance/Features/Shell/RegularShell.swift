@@ -6,7 +6,7 @@ struct RegularShell: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var toolbarDestination: Destination?
-    @State private var pageProgress: CGFloat?
+    @State private var pageProgress = PagerProgress()
 
     private var actionPage: Destination { toolbarDestination ?? appState.destination }
 
@@ -18,8 +18,7 @@ struct RegularShell: View {
             let headerSpace = geometry.safeAreaInsets.top > AFSpace.rowMinHeight ? geometry.safeAreaInsets.top : 0
             HStack(spacing: 0) {
                 if !appState.isSidebarHidden {
-                    RegularSidebar(selectionProgress: pageProgress ?? CGFloat(appState.destination.pageIndex),
-                                   headerSpace: headerSpace)
+                    RegularSidebar(selectionProgress: pageProgress, headerSpace: headerSpace)
                         .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
                         .frame(maxHeight: .infinity)
                         .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
@@ -74,10 +73,7 @@ struct RegularShell: View {
         if appState.destination == .settings {
             SettingsView()
         } else {
-            PrimaryPager(progress: Binding(
-                get: { pageProgress ?? CGFloat(appState.destination.pageIndex) },
-                set: { pageProgress = $0 }
-            ))
+            PrimaryPager(progress: pageProgress)
         }
     }
 }

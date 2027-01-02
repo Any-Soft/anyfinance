@@ -5,7 +5,7 @@ struct CompactShell: View {
     @Environment(AppState.self) private var appState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
-    @State private var progress: CGFloat = 0
+    @State private var progress = PagerProgress()
     @State private var titleHeight: CGFloat = AFSpace.rowMinHeight
     @State private var toolbarDestination: Destination?
 
@@ -22,7 +22,7 @@ struct CompactShell: View {
                         }
                     }
             } else {
-                PrimaryPager(progress: $progress)
+                PrimaryPager(progress: progress)
                     .navigationTitle("")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbarVisibility(verticalEdge == nil ? .hidden : .visible, for: .navigationBar)

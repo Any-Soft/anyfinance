@@ -90,6 +90,12 @@ struct RecurringMonth {
         var label: String { date?.formatted(.dateTime.day()) ?? "" }
     }
 
+    /// One calendar row: always seven days, blank before the 1st and after the last day of the month.
+    struct Week: Identifiable {
+        let id: Int
+        let days: [Day]
+    }
+
     let start: Date
     let isPast: Bool
     let hasSchedules: Bool
@@ -100,6 +106,15 @@ struct RecurringMonth {
     let suggestions: [RecurringSeries]
     let weekdays: [String]
     let days: [Day]
+
+    var weeks: [Week] {
+        stride(from: 0, to: days.count, by: 7).map { start in
+            Week(id: start / 7, days: (start..<(start + 7)).map { index in
+                index < days.count ? days[index]
+                    : Day(id: index, date: nil, isToday: false, hasPaid: false, hasUpcoming: false)
+            })
+        }
+    }
 
     var remaining: Decimal { upcoming.reduce(0) { $0 + $1.amount } }
     var spent: Decimal { paid.reduce(0) { $0 + $1.amount } }

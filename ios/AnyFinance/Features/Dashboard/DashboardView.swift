@@ -10,8 +10,9 @@ struct DashboardView: View {
     @Environment(\.toolbarVerticalEdge) private var verticalEdge
     @Environment(\.pageBottomBarRegion) private var bottomBarRegion
 
-    /// Measured width of the scrolling canvas (0 until the first layout pass).
-    @State private var canvasWidth: CGFloat = 0
+    /// The arrangement the measured canvas has room for at regular width. Storing the mode rather than the width
+    /// keeps a fold or rotation from updating the whole list on every intermediate size.
+    @State private var regularLayout: DashboardLayout = .single
     /// The bottom content inset the list already applies by itself (measured; 0 until the first layout pass).
     @State private var systemBottomInset: CGFloat = 0
 
@@ -24,7 +25,7 @@ struct DashboardView: View {
     }
 
     private var layout: DashboardLayout {
-        DashboardLayout.resolve(isRegular: horizontalSizeClass == .regular, canvasWidth: canvasWidth)
+        horizontalSizeClass == .regular ? regularLayout : .single
     }
 
     var body: some View {
@@ -42,7 +43,9 @@ struct DashboardView: View {
         // derived from measured insets and therefore cannot double count what the system reserves.
         .contentMargins(.bottom, 0, for: .scrollContent)
         .scrollContentBackground(.hidden)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { canvasWidth = $0 }
+        .onGeometryChange(for: DashboardLayout.self) {
+            DashboardLayout.resolve(isRegular: true, canvasWidth: $0.size.width)
+        } action: { regularLayout = $0 }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.bottom } action: { _, inset in
             systemBottomInset = inset
         }
