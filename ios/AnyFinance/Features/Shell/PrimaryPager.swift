@@ -75,13 +75,7 @@ struct PrimaryPager: View {
                     }
                     progress.update(value)
                 }
-                .onChange(of: pages) { _, _ in
-                    var transaction = SwiftUI.Transaction(animation: nil)
-                    transaction.disablesAnimations = true
-                    withTransaction(transaction) {
-                        reader.scrollTo(appState.destination, anchor: .leading)
-                    }
-                }
+                .onChange(of: pages) { _, _ in anchorSelection(reader) }
                 .onScrollPhaseChange { _, phase in
                     scrollPhase = phase
                     if phase == .idle { centerSelection() }
@@ -95,12 +89,21 @@ struct PrimaryPager: View {
                     // Folding can create the pager before its final safe-area width is known.
                     // Re-anchor after every width change so the old offset cannot land between pages.
                     centerSelection()
-                    reader.scrollTo(appState.destination, anchor: .leading)
+                    anchorSelection(reader)
                 }
             }
         }
         .ignoresSafeArea(.container, edges: sizeClass == .compact ? [.top, .bottom] : .bottom)
         .background(AFColor.bgCanvas)
+    }
+
+    /// Puts the selected page at the leading edge at once, without a scroll animation.
+    private func anchorSelection(_ reader: ScrollViewProxy) {
+        var transaction = SwiftUI.Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            reader.scrollTo(appState.destination, anchor: .leading)
+        }
     }
 
     private func centerSelection() {

@@ -252,7 +252,37 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         let shownLeading = row.frame.minX
         XCTAssertGreaterThan(shownLeading, sidebar.frame.maxX)
+        let shownGutter = shownLeading - sidebar.frame.maxX
         XCTAssertEqual(try toggle().label, "Hide Sidebar")
+
+        // The title and chart keep their vertical position through close, reopen and close at the root.
+        // These are resting positions; a movement during the 0.25-second animation is not sampled.
+        let chart = app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 3), app.debugDescription)
+        func titleTop() throws -> CGFloat {
+            let contentLeading = sidebar.exists ? sidebar.frame.maxX : app.frame.minX
+            let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "Tags")).allElementsBoundByIndex
+                .filter { $0.isHittable && $0.frame.minX >= contentLeading }
+            return try XCTUnwrap(titles.map(\.frame.minY).min(), app.debugDescription)
+        }
+        let shownTitleTop = try titleTop()
+        let shownChartTop = chart.frame.minY
+        for isHidden in [true, false] {
+            try toggle().tap()
+            if isHidden {
+                XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3), app.debugDescription)
+            } else {
+                XCTAssertTrue(sidebar.waitForExistence(timeout: 3), app.debugDescription)
+            }
+            XCTAssertEqual(try toggle().label, isHidden ? "Show Sidebar" : "Hide Sidebar")
+            XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
+            XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
+            // The pager rests on the whole page, not between two pages: the row keeps its gutter from the content's
+            // leading edge. The tolerance covers the sidebar's divider. (The chart's frame can extend off screen.)
+            let contentLeading = isHidden ? app.frame.minX : sidebar.frame.maxX
+            XCTAssertEqual(row.frame.minX, contentLeading + shownGutter, accuracy: 2, app.debugDescription)
+        }
+        XCTAssertEqual(row.frame.minX, shownLeading, accuracy: 1)
 
         try toggle().tap()
         XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3), app.debugDescription)
@@ -260,6 +290,8 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertEqual(try toggle().label, "Show Sidebar")
         // Content takes the freed width, and Search stays in the content toolbar.
         XCTAssertLessThan(row.frame.minX, shownLeading)
+        XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
+        XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
         XCTAssertTrue(app.buttons["Search"].isHittable)
         let hidden = XCTAttachment(screenshot: app.screenshot())
         hidden.name = "Tags with the sidebar hidden"
