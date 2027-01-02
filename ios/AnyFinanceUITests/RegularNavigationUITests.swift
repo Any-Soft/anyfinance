@@ -12,28 +12,28 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertTrue(sidebar.waitForExistence(timeout: 10))
         let chart = app.descendants(matching: .any)["monthly-spending-chart"]
         XCTAssertTrue(chart.waitForExistence(timeout: 5))
-        if app.frame.height > app.frame.width {
-            let brand = app.staticTexts["sidebar-brand"]
-            let filter = app.buttons["Filter"]
-            XCTAssertTrue(filter.isHittable, app.debugDescription)
-            XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
-            // Only vertical bars put the page title in the content. Filter then sits down the side bar, so the brand
-            // lines up with that heading; a horizontal bar keeps Filter level with the brand.
-            let heading = app.staticTexts["content-page-title"]
-            if heading.exists {
-                XCTAssertEqual(heading.label, "Dashboard")
-                XCTAssertGreaterThan(heading.frame.minX, sidebar.frame.maxX)
-                XCTAssertLessThanOrEqual(heading.frame.maxY, chart.frame.minY)
-                // The brand's larger font moves its center slightly below the heading's.
-                XCTAssertEqual(brand.frame.midY, heading.frame.midY, accuracy: 6, app.debugDescription)
-                XCTAssertLessThanOrEqual(chart.frame.maxX, filter.frame.minX, "The chart runs under the side bar.")
-            } else {
-                XCTAssertEqual(brand.frame.midY, filter.frame.midY, accuracy: 10, app.debugDescription)
-                XCTAssertLessThanOrEqual(filter.frame.maxY, chart.frame.minY)
-            }
-            XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
-            XCTAssertGreaterThanOrEqual(app.frame.maxX - chart.frame.maxX, 15)
+        // The app's own frame can keep the portrait size on the unfolded Duo; measure the window that holds the layout.
+        let window = app.windows.containing(.scrollView, identifier: "regular-sidebar").firstMatch
+        let brand = app.staticTexts["sidebar-brand"]
+        let filter = app.buttons["Filter"]
+        XCTAssertTrue(filter.isHittable, app.debugDescription)
+        XCTAssertLessThan(brand.frame.midY, chart.frame.minY)
+        // Only vertical bars put the page title in the content, whatever the orientation. Filter then sits down the
+        // side bar, so the brand lines up with that heading; a horizontal bar keeps Filter level with the brand.
+        let heading = app.staticTexts["content-page-title"]
+        if heading.exists {
+            XCTAssertEqual(heading.label, "Dashboard")
+            XCTAssertGreaterThanOrEqual(heading.frame.minX, sidebar.frame.maxX)
+            XCTAssertLessThanOrEqual(heading.frame.maxY, chart.frame.minY)
+            // The heading's frame includes its padding, so its center is a few points above the brand's.
+            XCTAssertEqual(brand.frame.midY, heading.frame.midY, accuracy: 10, app.debugDescription)
+            XCTAssertLessThanOrEqual(chart.frame.maxX, filter.frame.minX, "The chart runs under the side bar.")
+        } else {
+            XCTAssertEqual(brand.frame.midY, filter.frame.midY, accuracy: 10, app.debugDescription)
+            XCTAssertLessThanOrEqual(filter.frame.maxY, chart.frame.minY)
         }
+        XCTAssertGreaterThanOrEqual(chart.frame.minX - sidebar.frame.maxX, 15)
+        XCTAssertGreaterThanOrEqual(window.frame.maxX - chart.frame.maxX, 15, app.debugDescription)
         let summary = app.descendants(matching: .any)["spending-summary"]
         let original = summary.value as? String
         let scrubStart = chart.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.55))
