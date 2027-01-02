@@ -34,6 +34,10 @@ struct SwiftDataFinanceRepository: FinanceRepository {
         try await dataStore.setNotes(notes, forTransactionKey: id.rawValue)
     }
 
+    func setDateOverride(_ day: CalendarDay?, for id: TransactionID) async throws {
+        try await dataStore.setDateOverride(day, forTransactionKey: id.rawValue)
+    }
+
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws {
         try await dataStore.setTransactionKind(kind, forTransactionKey: id.rawValue)
     }

@@ -116,6 +116,14 @@ extension FinanceDataStore: CategorizationStore {
         catch { modelContext.rollback(); throw error }
     }
 
+    /// The bank's `postedDate` stays as it was, so sync and pending pruning are unaffected.
+    func setDateOverride(_ day: CalendarDay?, forTransactionKey key: String) throws {
+        guard let record = try transactionRecord(key: key) else { throw TransactionEditError.missingTransaction }
+        record.dateOverride = day?.storage
+        do { try modelContext.save() }
+        catch { modelContext.rollback(); throw error }
+    }
+
     func setNotes(_ notes: String?, forTransactionKey key: String) throws {
         guard let record = try transactionRecord(key: key) else { return }
         record.notes = notes

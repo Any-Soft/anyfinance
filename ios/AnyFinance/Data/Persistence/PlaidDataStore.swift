@@ -350,6 +350,7 @@ extension FinanceDataStore {
                 }
                 record.aiTaggingPending = old.aiTaggingPending
                 record.notes = old.notes
+                record.dateOverride = old.dateOverride
                 try moveSplitwiseLink(fromKey: oldKey, toKey: key)
                 modelContext.delete(old)
                 existing[oldKey] = nil

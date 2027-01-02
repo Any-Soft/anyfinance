@@ -14,6 +14,8 @@ protocol FinanceRepository: Sendable {
     func setTags(_ ids: [CategoryID], source: CategorySource, for id: TransactionID) async throws
 
     func setNotes(_ notes: String?, for id: TransactionID) async throws
+    /// Shows the transaction on another day; nil restores the bank's date. Local only.
+    func setDateOverride(_ day: CalendarDay?, for id: TransactionID) async throws
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws
     /// Deletes locally and prevents future reimport of the same bank transaction.
     func deleteTransaction(_ id: TransactionID) async throws

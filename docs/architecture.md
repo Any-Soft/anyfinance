@@ -307,6 +307,12 @@ AI eligibility is stored as optional `TransactionRecord.aiTaggingPending` (legac
 Rule precedence uses `RuleEngine.ordered`: unranked/new rules first (newest creation date, then stable ID), followed by explicit priorities. A drag ranks the complete current rule list atomically; stale/duplicate/missing IDs are rejected. The optional SwiftData priority preserves old stores. Reordering alone changes future matching and previews, not historical tags. Saving an existing rule preserves its current stored priority even if its editor draft predates a drag. RulesView keeps a temporary display order while persistence completes and restores the previous order on failure. SimpleFIN, Plaid and Wallet share this precedence.
 
 
+### Transaction date overrides
+
+Tapping the date in the transaction sheet opens `TransactionDateEditor`, which edits a `TransactionDateDraft` and saves through `TransactionsViewModel` → `FinanceStore` → repository → data store, publishing only after the save succeeds. `TransactionRecord.dateOverride` holds the chosen day as `yyyy-MM-dd` (`CalendarDay`); nil uses the bank's date, and the optional attribute migrates lightly. `TransactionRecord.postedDate` remains the bank's date, so provider refreshes and pending pruning work as before. Plaid carries the override through pending-to-posted replacement.
+
+`toDomain` resolves the override into `Transaction.postedDate` at noon local time, so grouping, totals, filters, recurring matching and the sheet all use the chosen day. `Transaction.bankDate` keeps the bank's date while an override is active. Reset to Original, or picking the bank's own day, clears the override on save. The override is never sent to a provider.
+
 ### Transaction type overrides — November 15, 2026
 
 `TransactionTypePicker` writes through `TransactionsViewModel` → `FinanceStore` → repository → data store. Saves complete before the observable transaction kind changes. A missing record fails without publishing. `TransactionRecord.kindIsUserSet` defaults to false for lightweight migration. Type edits invalidate outstanding AI tag revisions and preserve tags, notes and amounts. `AmountKind(transactionKind:)` separates transfer amount presentation from tag pills.

@@ -25,6 +25,56 @@ final class TransactionFlowUITests: XCTestCase {
         add(screenshot)
     }
 
+    func testTransactionDateCanBeCancelledChangedAndReset() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-DemoMode", "-DemoScreen", "transaction-detail"]
+        app.launch()
+        let date = app.buttons["transaction-date"]
+        XCTAssertTrue(date.waitForExistence(timeout: 10), app.debugDescription)
+        let original = try XCTUnwrap(date.value as? String)
+        XCTAssertTrue(app.scrollViews["transaction-detail"].staticTexts["Pending"].exists)
+
+        func chooseAnotherDay() {
+            let picker = app.datePickers.firstMatch
+            XCTAssertTrue(picker.waitForExistence(timeout: 3), app.debugDescription)
+            // The demo transaction is from today, so the 15th of last month is always a different day.
+            picker.buttons["Previous Month"].tap()
+            let day = picker.buttons.matching(NSPredicate(format: "label CONTAINS %@", "15")).firstMatch
+            XCTAssertTrue(day.waitForExistence(timeout: 3), app.debugDescription)
+            day.tap()
+        }
+
+        let save = app.buttons["save-transaction-date"]
+        date.tap()
+        XCTAssertTrue(save.waitForExistence(timeout: 3))
+        XCTAssertFalse(save.isEnabled)
+        XCTAssertFalse(app.buttons["reset-transaction-date"].exists)
+        chooseAnotherDay()
+        XCTAssertTrue(save.isEnabled)
+        app.buttons["cancel-transaction-date"].tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(date.value as? String, original)
+
+        date.tap()
+        chooseAnotherDay()
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        let changed = try XCTUnwrap(date.value as? String)
+        XCTAssertNotEqual(changed, original)
+        XCTAssertTrue(changed.contains("15"), changed)
+
+        date.tap()
+        let reset = app.buttons["reset-transaction-date"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        XCTAssertFalse(save.isEnabled)
+        reset.tap()
+        XCTAssertFalse(reset.isEnabled)
+        save.tap()
+        XCTAssertTrue(save.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(date.value as? String, original)
+    }
+
     func testDashboardTagEditingAndTransactionSheetKeepDashboardAsOrigin() throws {
         continueAfterFailure = false
         let app = XCUIApplication()

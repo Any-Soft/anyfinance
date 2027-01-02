@@ -204,6 +204,16 @@ final class FinanceStore {
         allTransactions[index].notes = notes
     }
 
+    /// Persist before publishing. Choosing the bank's own day removes the override, so later bank corrections apply again.
+    func setDate(_ day: CalendarDay, for id: TransactionID, timeZone: TimeZone = .current) async throws {
+        let source = dataSource
+        let original = transaction(id).map { CalendarDay($0.originalDate, timeZone: timeZone) }
+        let override = day == original ? nil : day
+        try await repository.setDateOverride(override, for: id)
+        guard source == dataSource, let index = allTransactions.firstIndex(where: { $0.id == id }) else { return }
+        allTransactions[index].setDateOverride(override, timeZone: timeZone)
+    }
+
     /// Persist before publishing. Changing type never changes the signed amount or tag assignments.
     func setTransactionKind(_ kind: TransactionKind, for id: TransactionID) async throws {
         let source = dataSource

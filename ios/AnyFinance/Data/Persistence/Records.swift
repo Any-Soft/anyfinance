@@ -158,7 +158,10 @@ final class TransactionRecord {
     var accountSimplefinId: String
     var amount: Decimal
     var currencyCode: String
+    /// The bank's date. Sync refreshes it and uses it for pruning; a user's choice lives in `dateOverride`.
     var postedDate: Date
+    /// `CalendarDay.storage` of the day the user chose, or nil for the bank's. Sync never writes it.
+    var dateOverride: String?
     var transactedAt: Date?
     var isPending: Bool
     /// SimpleFIN `description`; refreshed on every sync.
@@ -252,6 +255,7 @@ final class TransactionRecord {
             kind: TransactionKind(rawValue: kindRaw) ?? .regular,
             notes: notes
         )
+        transaction.setDateOverride(dateOverride.flatMap(CalendarDay.init(storage:)))
         transaction.kindIsUserSet = kindIsUserSet
         transaction.kindRuleID = kindRuleID
         transaction.kindRuleTitle = kindRuleTitle
