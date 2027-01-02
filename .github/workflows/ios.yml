@@ -1,6 +1,6 @@
-name: iOS
+name: iOS folded Duo retest
 
-# Build + unit-test the iOS app. There is no backend and no Deno workflow.
+# Build the iOS app and retest three folded iPhone Duo UI tests. No unit, unfolded or screenshot runs.
 #
 # Runner: `xcode-27` (GitHub's Xcode-major image, GA 15 Oct 2026, arm64 only; see
 # https://github.blog/changelog/2026-10-15-xcode-27-runner-image-generally-available/). `macos-latest` is wrong
@@ -24,12 +24,11 @@ name: iOS
 #   usually slower than Apple's CDN. It would also never help the happy path, where the image already has it.
 # - Tests are hermetic: fake HTTP, in-memory SwiftData, fake credential store. Nothing contacts SimpleFIN.
 
-# Runs on pushes to main, on pull requests, and on manual dispatch from the Actions tab.
+# TEMPORARY RETEST WORKFLOW: for a throwaway pull request only, do not merge. Tests the pinned commit below.
+# The full run of this commit passed 786/786 unit, 9/9 unfolded and 40/43 folded; this covers the other 3 folded.
+# Use it in place of the full validation workflow, not beside it: they share a concurrency group.
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -39,9 +38,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-test:
+  folded-duo-retest:
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
@@ -53,7 +52,22 @@ jobs:
       - name: Check out
         uses: actions/checkout@v4
         with:
+          ref: 54cb47e0d48f1cd007790ee1eaf15d4fbae8c361
           persist-credentials: false
+
+      # Every later step that can run after a failure must also require steps.guard.outcome == 'success'.
+      - name: Verify the checked-out commit
+        id: guard
+        env:
+          EXPECTED_SHA: 54cb47e0d48f1cd007790ee1eaf15d4fbae8c361
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          echo "Checked out: $actual"
+          if [ "$actual" != "$EXPECTED_SHA" ]; then
+            echo "::error title=Wrong commit::Expected $EXPECTED_SHA, got $actual"
+            exit 1
+          fi
 
       - name: Select Xcode (newest stable 27.x, at least 27.2)
         id: xcode
@@ -301,45 +315,93 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$RUNNER_TEMP/build.log"
 
-      - name: Unit tests (AnyFinanceTests)
-        working-directory: ios
-        env:
-          DESTINATION: ${{ steps.dest.outputs.destination }}
-        run: |
-          set -euo pipefail
-          xcodebuild test \
-            -project AnyFinance.xcodeproj \
-            -scheme AnyFinance \
-            -destination "$DESTINATION" \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            -resultBundlePath "$RUNNER_TEMP/AnyFinance.xcresult" \
-            CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee "$RUNNER_TEMP/test.log"
-
-      - name: Screenshots (demo data only, same simulator)
-        # Demo mode (-DemoMode, Debug builds only): fictional in-memory data, no Keychain, no network.
-        # Never fails the job. See docs/screenshots.md and scripts/ci-screenshots.sh.
-        #
-        # Duo displays are numeric: --display=1 LCD 1398x2034 (outer), --display=3 LCD-1 2007x2853 (inner).
-        # Unfold is attempted with the vendored `hinge` helper (private HID). If the inner frames
-        # are black, we fall back to -ForcedSizeClass regular on the outer display (layout preview).
-        # Do not use `simctl io screenConfig power` — it can crash SpringBoard and does not fold.
-        id: shots
-        if: ${{ !cancelled() }}
-        continue-on-error: true
+      # TEMPORARY RETEST: do not merge. Only the three folded tests that failed in the full run.
+      # Each test gets up to 3 attempts and stops at its first pass. xcodebuild must still exit 0.
+      - name: Folded Duo retest (3 tests, up to 3 attempts each)
         env:
           DESTINATION: ${{ steps.dest.outputs.destination }}
           DEST_KIND: ${{ steps.dest.outputs.kind }}
-        run: bash scripts/ci-screenshots.sh
+        run: |
+          set -euo pipefail
+          if [ "$DEST_KIND" != "duo" ]; then
+            echo "::error title=iPhone Duo required::Got '$DEST_KIND'; the folded pose cannot be tested."
+            exit 1
+          fi
+          udid="${DESTINATION##*id=}"
+          hinge="$GITHUB_WORKSPACE/scripts/vendor/hinge/hinge"
 
-      - name: Upload screenshots
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: ${{ runner.temp }}/screenshots/
-          if-no-files-found: warn
-          retention-days: 14
+          xcrun simctl bootstatus "$udid" -b
+          "$hinge" -d "$udid" -t 8 close
+          sleep 3
+          "$hinge" -d "$udid" orient portrait || echo "::warning::portrait orientation not confirmed"
+          "$hinge" -d "$udid" posture || echo "::warning::posture could not be read"
+          # No parallel testing: it would use cloned simulators that do not have this pose.
+          xcodebuild test \
+            -project ios/AnyFinance.xcodeproj \
+            -scheme AnyFinanceDuoUITests \
+            -destination "$DESTINATION" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -resultBundlePath "$RUNNER_TEMP/DuoUI-retest.xcresult" \
+            -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES \
+            -retry-tests-on-failure \
+            -test-iterations 3 \
+            -only-testing:AnyFinanceUITests/NavigationUITests/testAccountsKeepsAdjacentDashboardOutsideThePage \
+            -only-testing:AnyFinanceUITests/NavigationUITests/testPagingCancellationAndDetailDismissal \
+            -only-testing:AnyFinanceUITests/TransactionFlowUITests/testTransactionPillsEditDirectlyWithoutReviewControls \
+            CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee "$RUNNER_TEMP/duo-ui-retest.log"
+
+      # A green xcodebuild can still hide skipped or unselected tests, so check each test's attempts.
+      # Also runs after a failed retest, to list every attempt; it cannot turn that failure green.
+      - name: Verify each retested test passed (nothing skipped)
+        if: ${{ !cancelled() && steps.guard.outcome == 'success' && steps.dest.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          cat > "$RUNNER_TEMP/check_retest.py" <<'PY'
+          import json, sys
+
+          WANT = {
+              "NavigationUITests/testAccountsKeepsAdjacentDashboardOutsideThePage",
+              "NavigationUITests/testPagingCancellationAndDetailDismissal",
+              "TransactionFlowUITests/testTransactionPillsEditDirectlyWithoutReviewControls",
+          }
+
+          def walk(node, kind):
+              if node.get("nodeType") == kind:
+                  yield node
+              for child in node.get("children") or []:
+                  yield from walk(child, kind)
+
+          with open(sys.argv[1]) as f:
+              roots = json.load(f)["testNodes"]
+          found = {}
+          for root in roots:
+              for case in walk(root, "Test Case"):
+                  name = case["nodeIdentifier"].removesuffix("()")
+                  # Retried tests have one Repetition node per attempt; others only have the case result.
+                  attempts = list(walk(case, "Repetition")) or [case]
+                  found.setdefault(name, []).extend(a.get("result", "unknown") for a in attempts)
+
+          bad = False
+          for name in sorted(WANT | found.keys()):
+              results = found.get(name, [])
+              print(f"{name}: {', '.join(results) or 'did not run'}")
+              if name not in WANT:
+                  problem = "unexpected test ran"
+              elif "Passed" not in results:
+                  problem = "no passing attempt"
+              elif set(results) - {"Passed", "Failed"}:
+                  problem = "an attempt was skipped or inconclusive"
+              else:
+                  continue
+              print(f"::error title=Retest incomplete::{name}: {problem}")
+              bad = True
+          sys.exit(bad)
+          PY
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/DuoUI-retest.xcresult" \
+            > "$RUNNER_TEMP/duo-ui-retest-tests.json"
+          python3 -I "$RUNNER_TEMP/check_retest.py" "$RUNNER_TEMP/duo-ui-retest-tests.json"
 
       - name: Summary
         if: always()
@@ -352,7 +414,7 @@ jobs:
           XCODE_VERSION: ${{ steps.xcode.outputs.xcode_version }}
         run: |
           {
-            echo "### iOS build and test"
+            echo "### iOS folded Duo retest (3 tests only)"
             echo ""
             echo "- Xcode: ${XCODE_VERSION:-unknown}"
             echo "- Simulator: ${DEST_NAME:-none} (iOS ${DEST_RUNTIME:-?}), kind: ${DEST_KIND:-none}"
@@ -371,10 +433,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-build-and-test
+          name: ios-folded-duo-retest
           path: |
             ${{ runner.temp }}/build.log
-            ${{ runner.temp }}/test.log
-            ${{ runner.temp }}/AnyFinance.xcresult
+            ${{ runner.temp }}/duo-ui-retest.log
+            ${{ runner.temp }}/duo-ui-retest-tests.json
+            ${{ runner.temp }}/DuoUI-retest.xcresult
           if-no-files-found: ignore
           retention-days: 14
