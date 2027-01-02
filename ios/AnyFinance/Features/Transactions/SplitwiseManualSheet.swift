@@ -54,6 +54,8 @@ struct SplitwiseManualSheet: View {
             }
             .afListRow()
             DatePicker("Date", selection: $model.date, displayedComponents: .date)
+                .environment(\.calendar, model.calendar)
+                .environment(\.timeZone, model.calendar.timeZone)
                 .afListRow()
             TextField("Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...3)

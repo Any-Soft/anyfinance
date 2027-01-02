@@ -50,7 +50,7 @@ struct RecurringCalendar: View {
 
     @ViewBuilder
     private func cell(_ day: RecurringMonth.Day) -> some View {
-        if let date = day.date {
+        if day.date != nil {
             VStack(spacing: 0) {
                 Text(day.label)
                     .font(day.hasPaid || day.hasUpcoming || day.isToday ? AFFont.subhead : .subheadline)
@@ -64,7 +64,7 @@ struct RecurringCalendar: View {
                 .frame(height: AFSpace.s4)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(date.formatted(date: .complete, time: .omitted))
+            .accessibilityLabel(day.fullDateLabel)
             .accessibilityValue([day.isToday ? "Today" : nil, day.hasPaid ? "Paid" : nil,
                                  day.hasUpcoming ? "Upcoming" : nil].compactMap { $0 }.joined(separator: ", "))
         } else {

@@ -66,7 +66,7 @@ struct TransactionDateTests {
         #expect(try await h.transaction("one").postedDate == CatHarness.t0)
     }
 
-    @Test @MainActor func pickingTheBanksOwnDayClearsTheOverride() async throws {
+    @Test @MainActor func pickingTheBanksOwnDayIsExplicitUntilReset() async throws {
         let h = try await CatHarness()
         try await h.sync([("one", "Shop", -5)])
         let (store, vm) = await synced(h)
@@ -77,8 +77,19 @@ struct TransactionDateTests {
         var back = try #require(vm.dateDraft(for: id))
         back.selection = Self.calendar.startOfDay(for: CatHarness.t0)
         try await vm.saveDate(back)
-        #expect(store.transaction(id)?.postedDate == CatHarness.t0)
-        #expect(try await h.transaction("one").bankDate == nil)
+        #expect(store.transaction(id)?.dateOverride == CalendarDay(CatHarness.t0))
+        #expect(store.transaction(id)?.bankDate == CatHarness.t0)
+
+        // The bank moves its date back a day. The chosen day stays until it is reset.
+        try await h.sync([("two", "Shop", -6), ("one", "Shop", -5)])
+        await store.load(force: true)
+        #expect(store.transaction(id)?.dateOverride == CalendarDay(CatHarness.t0))
+        var reset = try #require(vm.dateDraft(for: id))
+        #expect(reset.canReset)
+        reset.resetToOriginal()
+        try await vm.saveDate(reset)
+        #expect(try await h.transaction("one").dateOverride == nil)
+        #expect(store.transaction(id)?.postedDate == CatHarness.t0 - CatHarness.day)
     }
 
     @Test @MainActor func resetRestoresTheBankDateThatArrivedWhileTheEditorWasOpen() async throws {
@@ -150,12 +161,17 @@ struct TransactionDateTests {
         // The picker rewrites the day it was given without its time; that is still a reset.
         draft.selection = F.calendar.startOfDay(for: original)
         #expect(draft.resetsToOriginal)
+        #expect(draft.dateOverride == nil)
         draft.selection = F.date(2026, 11, 3)
         #expect(!draft.resetsToOriginal)
         #expect(draft.canReset)
-        #expect(draft.dateOverride(latestOriginal: original) == CalendarDay(storage: "2026-11-03"))
+        #expect(draft.dateOverride == CalendarDay(storage: "2026-11-03"))
         draft.selection = saved
         #expect(!draft.hasChanges)
+        // Tapping the bank's day, rather than resetting to it, is a choice of that day.
+        draft.selection = original
+        #expect(draft.hasChanges)
+        #expect(draft.dateOverride == CalendarDay(storage: "2026-11-05"))
     }
 
     /// The store keeps the calendar it started with, so the device's zone differs from it after travel. At least one of

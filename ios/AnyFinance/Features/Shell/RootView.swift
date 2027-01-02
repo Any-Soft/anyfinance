@@ -115,6 +115,7 @@ struct RootView: View {
 struct AdaptiveShell: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(AppState.self) private var appState
+    @Environment(FinanceStore.self) private var store
     @Environment(RecurringViewModel.self) private var recurring
     @Environment(TagsViewModel.self) private var tags
     @Environment(TransactionsViewModel.self) private var transactions
@@ -137,7 +138,7 @@ struct AdaptiveShell: View {
         .environment(\.horizontalSizeClass, resolved)
         .sheet(isPresented: $appState.isTransactionFilterPresented, onDismiss: { appState.savedFilterEditorID = nil }) {
             TransactionFilterSheet(filter: appState.transactionFilter,
-                                   savedFilter: filterEditorPreset)
+                                   savedFilter: filterEditorPreset, calendar: store.calendar)
         }
         .sheet(isPresented: $appState.isSearchPresented, onDismiss: appState.completeSearchDismissal) { GlobalSearchSheet() }
         .sheet(item: $recurring.selectedPayment) { RecurringPaymentSheet(payment: $0) }

@@ -40,12 +40,8 @@ struct TransactionDateDraft: Identifiable, Hashable, Sendable {
         resetsToOriginal = true
     }
 
-    /// The override to save; nil restores the bank's date. Picking the bank's own day also restores it, but only if
-    /// that is still the bank's day: after a sync moves it, the picked day is an explicit choice.
-    func dateOverride(latestOriginal: Date?) -> CalendarDay? {
-        if resetsToOriginal { return nil }
-        if let originalDate, let latestOriginal, calendar.isDate(selection, inSameDayAs: originalDate),
-           calendar.isDate(selection, inSameDayAs: latestOriginal) { return nil }
-        return CalendarDay(selection, timeZone: calendar.timeZone)
+    /// The override to save. A picked day is always explicit, even the bank's own; only a reset restores the bank's date.
+    var dateOverride: CalendarDay? {
+        resetsToOriginal ? nil : CalendarDay(selection, timeZone: calendar.timeZone)
     }
 }

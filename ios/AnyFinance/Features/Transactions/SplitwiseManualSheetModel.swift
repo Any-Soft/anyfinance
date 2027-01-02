@@ -54,7 +54,8 @@ final class SplitwiseManualSheetModel: Identifiable {
     @ObservationIgnored private let onMarked: @MainActor (SplitwiseLink) -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let locale: Locale
-    @ObservationIgnored private let calendar: Calendar
+    /// Formats the copied date; the date picker uses it too, so both show the same day.
+    @ObservationIgnored let calendar: Calendar
 
     /// `costText` is the |amount| to two decimals (the API sheet's format), so a switch from the API sheet carries over.
     init(
