@@ -62,10 +62,27 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertEqual(try menu().value as? String, name)
         XCTAssertNotEqual(summary.value as? String, original)
         app.buttons["sidebar-tags"].tap()
-        XCTAssertEqual(try menu().value as? String, name)
+        // The pager reorders its pages once the scroll settles, so a match held by index can go stale mid-scan.
+        // Find the menu through the Tags list instead; every poll resolves it again.
+        let tagsMenu = app.collectionViews.containing(.any, identifier: "tags-comparison-total")
+            .buttons.matching(identifier: "spending-comparison-month").firstMatch
+        XCTAssertTrue(waitUntilHittable(tagsMenu), app.debugDescription)
+        XCTAssertEqual(tagsMenu.value as? String, name)
         app.buttons["tag-row-CAT-mock-dining"].tap()
         XCTAssertTrue(app.buttons["Edit tag"].waitForExistence(timeout: 3))
-        XCTAssertEqual(try menu().value as? String, name)
+        // The push removes the Tags list, which leaves the detail's menu as the only match.
+        XCTAssertTrue(tagsMenu.waitForNonExistence(timeout: 3), app.debugDescription)
+        let detailMenu = menus.firstMatch
+        XCTAssertTrue(waitUntilHittable(detailMenu), app.debugDescription)
+        XCTAssertEqual(detailMenu.value as? String, name)
+    }
+
+    /// Checks `exists` first, because reading `isHittable` on a missing element can fail the test.
+    private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let hittable = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND hittable == true"), object: element
+        )
+        return XCTWaiter().wait(for: [hittable], timeout: timeout) == .completed
     }
 
     func testExpandedPagesCycleInBothDirections() {
