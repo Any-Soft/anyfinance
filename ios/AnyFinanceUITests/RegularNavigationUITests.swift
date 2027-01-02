@@ -254,12 +254,39 @@ final class RegularNavigationUITests: XCTestCase {
         XCTAssertGreaterThan(shownLeading, sidebar.frame.maxX)
         XCTAssertEqual(try toggle().label, "Hide Sidebar")
 
+        // The title and chart keep their vertical position through close, reopen and close at the root.
+        // These are resting positions; a movement during the 0.25-second animation is not sampled.
+        let chart = app.descendants(matching: .any).matching(identifier: "tag-spending-chart").firstMatch
+        XCTAssertTrue(chart.waitForExistence(timeout: 3), app.debugDescription)
+        func titleTop() throws -> CGFloat {
+            let contentLeading = sidebar.exists ? sidebar.frame.maxX : app.frame.minX
+            let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", "Tags")).allElementsBoundByIndex
+                .filter { $0.isHittable && $0.frame.minX >= contentLeading }
+            return try XCTUnwrap(titles.map(\.frame.minY).min(), app.debugDescription)
+        }
+        let shownTitleTop = try titleTop()
+        let shownChartTop = chart.frame.minY
+        for isHidden in [true, false] {
+            try toggle().tap()
+            if isHidden {
+                XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3), app.debugDescription)
+            } else {
+                XCTAssertTrue(sidebar.waitForExistence(timeout: 3), app.debugDescription)
+            }
+            XCTAssertEqual(try toggle().label, isHidden ? "Show Sidebar" : "Hide Sidebar")
+            XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
+            XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
+        }
+        XCTAssertEqual(row.frame.minX, shownLeading, accuracy: 1)
+
         try toggle().tap()
         XCTAssertTrue(sidebar.waitForNonExistence(timeout: 3), app.debugDescription)
         XCTAssertFalse(app.buttons["sidebar-tags"].exists)
         XCTAssertEqual(try toggle().label, "Show Sidebar")
         // Content takes the freed width, and Search stays in the content toolbar.
         XCTAssertLessThan(row.frame.minX, shownLeading)
+        XCTAssertEqual(try titleTop(), shownTitleTop, accuracy: 1)
+        XCTAssertEqual(chart.frame.minY, shownChartTop, accuracy: 1)
         XCTAssertTrue(app.buttons["Search"].isHittable)
         let hidden = XCTAttachment(screenshot: app.screenshot())
         hidden.name = "Tags with the sidebar hidden"

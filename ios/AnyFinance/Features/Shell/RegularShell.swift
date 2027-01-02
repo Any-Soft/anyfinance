@@ -18,14 +18,15 @@ struct RegularShell: View {
             let headerSpace = geometry.safeAreaInsets.top > AFSpace.rowMinHeight ? geometry.safeAreaInsets.top : 0
             HStack(spacing: 0) {
                 if !appState.isSidebarHidden {
-                    RegularSidebar(selectionProgress: pageProgress, headerSpace: headerSpace)
-                        .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
-                        .frame(maxHeight: .infinity)
-                        .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
-                        .transition(.move(edge: .leading))
-                    Divider()
-                        .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
-                        .transition(.move(edge: .leading))
+                    // One group, so the sidebar and its divider slide by the same distance.
+                    HStack(spacing: 0) {
+                        RegularSidebar(selectionProgress: pageProgress, headerSpace: headerSpace)
+                            .frame(width: AFLayout.sidebarWidth(availableWidth: geometry.size.width))
+                            .frame(maxHeight: .infinity)
+                        Divider()
+                    }
+                    .ignoresSafeArea(.container, edges: headerSpace > 0 ? .top : [])
+                    .transition(.move(edge: .leading))
                 }
                 NavigationStack(path: $appState.navigationPath) {
                     root
@@ -59,6 +60,10 @@ struct RegularShell: View {
                         }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // On a toggle only the column's frame animates, resolved by the geometry group; its title, lists and
+                // charts follow that frame without animating their own layout. Other animations are unaffected.
+                .transaction(value: appState.isSidebarHidden) { $0.animation = nil }
+                .geometryGroup()
             }
         }
         .background(AFColor.bgCanvas)
