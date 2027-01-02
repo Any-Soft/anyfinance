@@ -597,9 +597,14 @@ final class NavigationUITests: XCTestCase {
 
     private enum Page: String { case dashboard, transactions, tags, recurring, accounts }
 
-    private func pageIsSelected(_ app: XCUIApplication, _ page: Page) -> Bool {
-        let title = app.buttons["page-title-\(page.rawValue)"]
-        return title.waitForExistence(timeout: 3) && title.isSelected
+    /// Every title always exists; only the selected trait follows the pager, which can settle after the gesture returns.
+    /// Checks `exists` first, because reading `isSelected` on a missing element can fail the test.
+    private func pageIsSelected(_ app: XCUIApplication, _ page: Page, timeout: TimeInterval = 5) -> Bool {
+        let selected = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND selected == true"),
+            object: app.buttons["page-title-\(page.rawValue)"]
+        )
+        return XCTWaiter().wait(for: [selected], timeout: timeout) == .completed
     }
 
     private func pageSwipe(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
