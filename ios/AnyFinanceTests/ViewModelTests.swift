@@ -663,6 +663,26 @@ struct DashboardLayoutTests {
         #expect(DashboardLayout.resolve(isRegular: false, canvasWidth: 2000) == .single)
     }
 
+    // MARK: Coalesced measurements
+
+    @Test func chartHeightOnlyChangesBetweenItsLimits() {
+        #expect(AFLayout.dashboardChartHeight(contentWidth: 0) == AFLayout.dashboardChartHeight)
+        #expect(AFLayout.dashboardChartHeight(contentWidth: 200) == AFLayout.dashboardChartMinHeight)
+        #expect(AFLayout.dashboardChartHeight(contentWidth: 300) == 300 * AFLayout.dashboardChartHeightToWidth)
+        // Every wide canvas resolves to one value, so resizing between them does not update the chart.
+        for width: CGFloat in [420, 700, 1100] {
+            #expect(AFLayout.dashboardChartHeight(contentWidth: width) == AFLayout.dashboardChartMaxHeight)
+        }
+    }
+
+    @Test func topFadeStopsChangingOutsideItsRange() {
+        let width = AFLayout.pageEdgeFadeWidth
+        #expect(AFLayout.pageTopFadeDistance(scrolled: -80) == 0)
+        #expect(AFLayout.pageTopFadeDistance(scrolled: width / 2) == width / 2)
+        #expect(AFLayout.pageTopFadeDistance(scrolled: width) == width)
+        #expect(AFLayout.pageTopFadeDistance(scrolled: 5_000) == width)
+    }
+
     // MARK: Clearance above the floating bottom bar
 
     @Test func contentClearsTheWholeBarRegionWhenTheSystemReservesNothing() {

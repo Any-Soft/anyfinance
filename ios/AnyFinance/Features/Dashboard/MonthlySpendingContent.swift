@@ -4,13 +4,8 @@ import SwiftUI
 struct MonthlySpendingContent: View {
     let model: MonthlySpendingCardModel
     @Binding var selectedDay: Double?
-    @State private var contentWidth: CGFloat = 0
-
-    private var chartHeight: CGFloat {
-        guard contentWidth > 0 else { return AFLayout.dashboardChartHeight }
-        return min(AFLayout.dashboardChartMaxHeight, max(AFLayout.dashboardChartMinHeight,
-                   contentWidth * AFLayout.dashboardChartHeightToWidth))
-    }
+    /// Measured as the clamped height, so width changes that leave it alone do not update the chart.
+    @State private var chartHeight = AFLayout.dashboardChartHeight
 
     var body: some View {
         let selected = selectedDay.flatMap { model.selection(at: $0) }
@@ -46,7 +41,7 @@ struct MonthlySpendingContent: View {
             SpendingLegend(model: model)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { contentWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { AFLayout.dashboardChartHeight(contentWidth: $0.size.width) } action: { chartHeight = $0 }
     }
 }
 

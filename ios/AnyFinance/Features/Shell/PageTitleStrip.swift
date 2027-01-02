@@ -6,10 +6,10 @@ struct PageTitleStrip: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var titleWidths: [Destination: CGFloat] = [:]
-    let progress: CGFloat
+    let progress: PagerProgress
 
     private var position: CGFloat {
-        CGFloat(Destination.pages.count) + PageCycle.normalized(reduceMotion ? CGFloat(appState.destination.pageIndex) : progress)
+        CGFloat(Destination.pages.count) + PageCycle.normalized(reduceMotion ? CGFloat(appState.destination.pageIndex) : progress.position(fallback: appState.destination))
     }
 
     private var titleOffset: CGFloat {
@@ -20,6 +20,7 @@ struct PageTitleStrip: View {
     }
 
     var body: some View {
+        let position = self.position
         HStack(spacing: AFSpace.s24) {
             // Neighboring cycles keep the title motion seamless when Accounts meets Dashboard.
             // Only one copy of each destination is exposed to accessibility.
@@ -39,7 +40,10 @@ struct PageTitleStrip: View {
                         title(page, at: index).accessibilityHidden(true)
                     }
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { titleWidths[page] = $0 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                    // Three copies report each title, and again whenever a copy becomes a button.
+                    if titleWidths[page] != width { titleWidths[page] = width }
+                }
             }
         }
         // Inset the resting labels, not the clipping viewport: outgoing titles reach the screen edge.

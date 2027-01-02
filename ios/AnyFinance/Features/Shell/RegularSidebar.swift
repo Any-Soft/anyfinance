@@ -10,7 +10,7 @@ struct RegularSidebar: View {
     @Environment(AppState.self) private var appState
     @Environment(AccountsViewModel.self) private var accounts
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let selectionProgress: CGFloat
+    let selectionProgress: PagerProgress
     let headerSpace: CGFloat
 
     var body: some View {
@@ -40,8 +40,9 @@ struct RegularSidebar: View {
                 .backgroundPreferenceValue(SidebarSelectionBounds.self) { bounds in
                     if appState.destination != .settings {
                         SidebarSelectionHighlight(
-                            progress: reduceMotion || !appState.navigationPath.isEmpty
-                                ? CGFloat(appState.destination.pageIndex) : selectionProgress,
+                            progress: selectionProgress,
+                            destination: appState.destination,
+                            followsPager: !reduceMotion && appState.navigationPath.isEmpty,
                             bounds: bounds
                         )
                     }

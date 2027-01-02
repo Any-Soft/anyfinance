@@ -6,6 +6,11 @@ enum AFLayout {
     /// Rendering fade width for the primary pager, without additional content gutters.
     static let pageEdgeFadeWidth: CGFloat = 16
 
+    /// How far a page has scrolled into its top fade: 0 at rest or in overscroll, the fade's full width once past it.
+    static func pageTopFadeDistance(scrolled: CGFloat) -> CGFloat {
+        min(pageEdgeFadeWidth, max(0, scrolled))
+    }
+
     /// Sidebar column (regular width).
     static let sidebarMin: CGFloat = 240
     static let sidebarIdeal: CGFloat = 260
@@ -38,6 +43,13 @@ enum AFLayout {
     static let dashboardChartHeightToWidth: CGFloat = 0.9
     static let dashboardChartMinHeight: CGFloat = 240
     static let dashboardChartMaxHeight: CGFloat = 360
+
+    /// Monthly spending chart height for its measured content width (the default before the first layout pass).
+    static func dashboardChartHeight(contentWidth: CGFloat) -> CGFloat {
+        guard contentWidth > 0 else { return dashboardChartHeight }
+        return min(dashboardChartMaxHeight, max(dashboardChartMinHeight, contentWidth * dashboardChartHeightToWidth))
+    }
+
     /// Default Net worth chart height (Accounts overview).
     static let netWorthChartHeight: CGFloat = 110
     /// Compact trend that leaves room for the tag breakdown beneath it.
