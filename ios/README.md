@@ -79,7 +79,8 @@ Categories and rules are local (seeded once from the default set); they never co
 SimpleFIN allows ~24 requests a day. `RequestRateLimiter` counts `/accounts` calls over a **rolling 24 hours** (not a
 calendar day, so it is safe under either interpretation), persisted as timestamps in a JSON file in Application Support
 (never the Keychain, nothing sensitive). Only real HTTP calls count; local validation failures and errors that clearly
-never left the device (offline, DNS) don't.
+never left the device (offline, DNS) don't. A call reserves its slot before it starts, so overlapping calls can't
+exceed the cap; a call that doesn't count gives the slot back.
 
 ## Security
 

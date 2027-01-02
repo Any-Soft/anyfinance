@@ -125,6 +125,11 @@ final class TransactionFlowUITests: XCTestCase {
         app.launch()
         let tags = app.buttons.matching(identifier: "Edit tags for Blue Bottle Coffee")
         XCTAssertTrue(tags.firstMatch.waitForExistence(timeout: 5))
+        // The edited row's own button; an older Blue Bottle charge keeps its tags.
+        let editedRowTags = app.buttons.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "transaction-tags-", "|TRN-mock-001"
+        )).firstMatch
+        XCTAssertTrue(editedRowTags.exists, app.debugDescription)
         try XCTUnwrap(tags.allElementsBoundByIndex.first(where: \.isHittable)).tap()
         XCTAssertTrue(app.buttons["apply-tags"].waitForExistence(timeout: 3))
         for button in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "pick-tag-")).allElementsBoundByIndex {
@@ -134,12 +139,25 @@ final class TransactionFlowUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Food & drink"].isHittable)
         app.buttons["pick-no-tags"].tap()
         app.buttons["apply-tags"].tap()
+        XCTAssertTrue(app.buttons["apply-tags"].waitForNonExistence(timeout: 5), app.debugDescription)
         XCTAssertFalse(app.staticTexts["Original description"].exists)
-        let tagButton = try XCTUnwrap(tags.allElementsBoundByIndex.first(where: \.isHittable))
-        XCTAssertEqual(tagButton.value as? String, "No tags")
+        // Untagged rows have no pill or tag button; the details below offer Add tags instead.
+        XCTAssertTrue(editedRowTags.waitForNonExistence(timeout: 5), app.debugDescription)
         let coffee = try XCTUnwrap(app.staticTexts.matching(identifier: "Blue Bottle Coffee").allElementsBoundByIndex.first(where: \.isHittable))
         let groceries = try XCTUnwrap(app.staticTexts.matching(identifier: "Whole Foods Market").allElementsBoundByIndex.first(where: \.isHittable))
         XCTAssertEqual(coffee.frame.height, groceries.frame.height, accuracy: 0.5)
+        coffee.tap()
+        let addTags = app.buttons["detail-edit-tags"]
+        XCTAssertTrue(addTags.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(addTags.label, "Add tags")
+        addTags.tap()
+        let noTags = app.buttons["pick-no-tags"]
+        XCTAssertTrue(noTags.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(noTags.isSelected)
+        app.buttons["close-tag-picker"].tap()
+        XCTAssertTrue(noTags.waitForNonExistence(timeout: 5), app.debugDescription)
+        app.buttons["close-transaction"].tap()
+        XCTAssertTrue(app.buttons["close-transaction"].waitForNonExistence(timeout: 5), app.debugDescription)
         app.buttons["Filter"].tap()
         XCTAssertFalse(app.buttons["Unreviewed"].exists)
         app.buttons["filter-status"].tap()

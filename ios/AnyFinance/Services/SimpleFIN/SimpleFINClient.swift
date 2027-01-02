@@ -5,8 +5,8 @@ import Foundation
 /// - HTTPS only (the access URL type can't hold anything else).
 /// - Basic auth via an `Authorization` header built from the access URL; credentials never appear
 ///   in the request URL, and nothing here logs a URL or header.
-/// - Enforces the local daily cap: refuses before the network if spent, and records a request only
-///   when a call was actually made (local validation failures and obvious never-connected errors don't count).
+/// - Enforces the local daily cap: reserves a slot before the network (refusing if none is free), then
+///   records it only when a call was actually made. Cancellations and obvious never-connected errors release it.
 /// - 200 → parsed; 402 → `.paymentRequired`; 403 → `.authFailed`; others → `.badStatus`.
 struct SimpleFINClient: Sendable {
     let http: any HTTPPerforming
@@ -32,9 +32,9 @@ struct SimpleFINClient: Sendable {
             throw SimpleFINFetchError.invalidAccessURL
         }
 
-        let status = await limiter.status(at: now())
-        guard status.canSync else {
-            throw SimpleFINFetchError.rateLimited(nextAllowed: status.nextAllowed)
+        // Reserved before the await below, so overlapping calls can't all pass on the same free slot.
+        if let refusal = await limiter.reserveRequest(at: now()) {
+            throw SimpleFINFetchError.rateLimited(nextAllowed: refusal.nextAllowed)
         }
 
         let data: Data
@@ -42,17 +42,23 @@ struct SimpleFINClient: Sendable {
         do {
             (data, response) = try await http.perform(request)
         } catch is CancellationError {
+            await limiter.releaseReservation()
             throw CancellationError()
         } catch let error as URLError {
             let reached = Self.mayHaveReachedServer(error)
-            if reached { await limiter.recordRequest(at: now()) }
+            if reached {
+                await limiter.recordReservedRequest(at: now())
+            } else {
+                await limiter.releaseReservation()
+            }
             throw SimpleFINFetchError.network(mayHaveReachedServer: reached)
         } catch {
+            await limiter.releaseReservation()
             throw SimpleFINFetchError.network(mayHaveReachedServer: false)
         }
 
         // Any HTTP response (even an error status) used one of the server's requests.
-        await limiter.recordRequest(at: now())
+        await limiter.recordReservedRequest(at: now())
 
         switch response.statusCode {
         case 200:
